@@ -1,0 +1,10 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: light dark; }
+
+body { @apply antialiased bg-gray-50 text-gray-900; }
+.pill { @apply inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium border border-gray-300 bg-white; }
+.chat-bubble-user { @apply self-end bg-blue-600 text-white px-3 py-2 rounded-2xl max-w-[80%]; }
+.chat-bubble-assistant { @apply self-start bg-white text-gray-900 px-3 py-2 rounded-2xl shadow max-w-[80%] border; }
