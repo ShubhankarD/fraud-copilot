@@ -16,8 +16,8 @@ from pathlib import Path
 from sqlalchemy import create_engine, inspect, text
 from urllib.parse import urlparse
 
-# Try to load DATABASE_URL from environment; fall back to server/.env
-DATABASE_URL = os.environ.get('DATABASE_URL')
+# Try to load APP_DATABASE_URL (or legacy DATABASE_URL) from environment; fall back to server/.env
+DATABASE_URL = os.environ.get('APP_DATABASE_URL') or os.environ.get('DATABASE_URL')
 if not DATABASE_URL:
     env_path = Path(__file__).resolve().parent.parent / 'server' / '.env'
     if not env_path.exists():
@@ -29,27 +29,27 @@ if not DATABASE_URL:
     if env_path.exists():
         with env_path.open() as f:
             for ln in f:
-                if ln.strip().startswith('DATABASE_URL'):
+                if ln.strip().startswith(('APP_DATABASE_URL','DATABASE_URL')):
                     k, v = ln.split('=', 1)
                     DATABASE_URL = v.strip()
                     break
 
 if not DATABASE_URL:
-    print('DATABASE_URL not found in environment or server/.env(.example); set DATABASE_URL or add it to server/.env and retry')
-    print('Example: export DATABASE_URL="postgresql://user:pass@localhost:5432/dbname"')
+    print('APP_DATABASE_URL (or legacy DATABASE_URL) not found in environment or server/.env(.example); set APP_DATABASE_URL or add it to server/.env and retry')
+    print('Example: export APP_DATABASE_URL="postgresql://user:pass@localhost:5432/dbname"')
     sys.exit(1)
 
 try:
     engine = create_engine(DATABASE_URL, pool_pre_ping=True)
 except Exception as e:
-    print('Failed to create engine from DATABASE_URL:', e)
+    print('Failed to create engine from APP_DATABASE_URL:', e)
     sys.exit(1)
 
 inspector = inspect(engine)
 try:
     tables = inspector.get_table_names()
 except Exception as e:
-    print("Failed to inspect database (check DATABASE_URL and connectivity):", e)
+    print("Failed to inspect database (check APP_DATABASE_URL and connectivity):", e)
     sys.exit(1)
 
 print("Detected tables:", tables)
@@ -98,7 +98,7 @@ with engine.begin() as conn:
         print(f"Adding 'priority' column to {new_name} (dialect={dialect})")
         try:
             if dialect == 'postgresql':
-                conn.execute(text(f"ALTER TABLE {new_name} ADD COLUMN IF NOT EXISTS priority VARCHAR(32);") )
+                conn.execute(text(f"ALTER TABLE {new_name} ADD COLUMN IF NOT EXISTS priority VARCHAR(32);"))
             elif dialect == 'sqlite':
                 # SQLite supports adding columns without IF NOT EXISTS
                 conn.execute(text(f"ALTER TABLE {new_name} ADD COLUMN priority VARCHAR(32);"))

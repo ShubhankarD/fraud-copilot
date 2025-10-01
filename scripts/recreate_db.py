@@ -1,6 +1,6 @@
 """Recreate the configured Postgres database.
 
-This script uses the project's `server.config.settings.DATABASE_URL` and SQLAlchemy
+This script uses the project's `server.config.settings.APP_DATABASE_URL` and SQLAlchemy
 to connect to the maintenance `postgres` database, terminate active connections to
 the target DB, drop it, and recreate it. Run this from the project root inside the
 project virtualenv (source .venv/bin/activate) to ensure dependencies are available.
@@ -28,9 +28,9 @@ def main():
             sys.exit(1)
         target_url = settings.LANGFUSE_DATABASE_URL
     else:
-        target_url = settings.DATABASE_URL
+        target_url = settings.APP_DATABASE_URL
 
-    print(f'Using target ({args.target}) DATABASE_URL: {target_url}')
+    print(f'Using target ({args.target}) APP_DATABASE_URL: {target_url}')
     url = urlparse(target_url)
     user = url.username or 'langfuse'
     password = url.password or 'langfuse'

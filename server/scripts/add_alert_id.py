@@ -1,26 +1,26 @@
 #!/usr/bin/env python3
 """One-off helper: add 'alert_id' column to alerts table and backfill from case_id.
 
-Run from project root with the project's venv active. It reads DATABASE_URL from
-environment or from the repo `.env` file.
+Run from project root with the project's venv active. It reads APP_DATABASE_URL (or
+legacy DATABASE_URL) from environment or from the repo `.env` file.
 """
 from sqlalchemy import create_engine, inspect, text
 import os
 from pathlib import Path
 
-# load DATABASE_URL from env or repo .env
-url = os.environ.get('DATABASE_URL')
+# load APP_DATABASE_URL (or legacy DATABASE_URL) from env or repo .env
+url = os.environ.get('APP_DATABASE_URL') or os.environ.get('DATABASE_URL')
 if not url:
     p = Path('.').resolve() / '.env'
     if p.exists():
         for ln in p.read_text().splitlines():
-            if ln.strip().startswith('DATABASE_URL='):
+            if ln.strip().startswith(('APP_DATABASE_URL=','DATABASE_URL=')):
                 url = ln.split('=',1)[1].strip()
                 break
 if not url:
-    raise SystemExit('DATABASE_URL not set; please set it in environment or .env')
+    raise SystemExit('APP_DATABASE_URL (or legacy DATABASE_URL) not set; please set it in environment or .env')
 
-print('Using DATABASE_URL:', url)
+print('Using APP_DATABASE_URL:', url)
 engine = create_engine(url, pool_pre_ping=True)
 with engine.begin() as conn:
     insp = inspect(conn)

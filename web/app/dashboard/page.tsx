@@ -1,5 +1,6 @@
 "use client";
 import React, { useEffect, useState } from "react";
+import { ArrowUpRight } from 'lucide-react';
 import PrioritySelect from "@/components/PrioritySelect";
 import StatusSelect from "@/components/StatusSelect";
 import { api } from "@/lib/api";
@@ -169,7 +170,7 @@ export default function DashboardPage() {
           </div>
         </header>
 
-        <main className="p-8">
+  <main className="p-10 mt-6 sm:mt-8 md:mt-12">
           <div className="max-w-7xl mx-auto">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 items-start">
               <div className="sm:col-span-2 flex flex-col gap-6">
@@ -238,7 +239,7 @@ export default function DashboardPage() {
                                 <th className="text-left px-4 py-3 control-label">Priority</th>
                                 <th className="text-left px-4 py-3 control-label">Status</th>
                                 <th className="text-left px-4 py-3 control-label">Assigned</th>
-                                <th className="px-4 py-3 control-label"></th>
+                                <th className="px-4 py-3 control-label text-right w-20">Open in Copilot</th>
                               </tr>
                             </thead>
                             <tbody>
@@ -252,7 +253,17 @@ export default function DashboardPage() {
                                   <td className="px-4 py-4 align-middle body-text">{c.status || 'open'}</td>
                                   <td className="px-4 py-4 align-middle control-label">{c.assigned_at ? new Date(c.assigned_at).toLocaleDateString() : '—'}</td>
                                   <td className="px-4 py-4 align-middle text-right">
-                                    <button onClick={() => router.push(`/?alert=${encodeURIComponent(c.alert_id)}`)} className="px-3 py-1 rounded border text-sm font-medium bg-gray-50 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-100">Open with Copilot</button>
+                                    <a
+                                      href={`/?alert=${encodeURIComponent(c.alert_id)}`}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      title="Open in Copilot"
+                                      aria-label="Open in Copilot"
+                                      className="inline-flex items-center justify-center rounded-full p-2 hover:bg-gray-100 dark:hover:bg-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 dark:focus-visible:ring-blue-600"
+                                    >
+                                      <span className="sr-only">Open in Copilot</span>
+                                      <ArrowUpRight className="w-4 h-4 text-gray-700 dark:text-gray-100" />
+                                    </a>
                                   </td>
                                 </tr>
                               ))}

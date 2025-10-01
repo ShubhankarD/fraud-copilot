@@ -25,7 +25,7 @@ services:
       CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
     ports:
       - "${CLICKHOUSE_HTTP_PORT:-8123}:8123"
-      # remove the TCP mapping below to free host port 9000
+      # Keep TCP 9000 internal-only unless you really need it on host
       # - "${CLICKHOUSE_TCP_PORT:-9000}:9000"
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8123/ping || exit 1"]
@@ -73,10 +73,12 @@ services:
       redis: { condition: service_healthy }
       minio: { condition: service_healthy }
     environment:
-      SIGNUP_ENABLED: "false"
-      # Core DBs
-      DATABASE_URL: postgres://langfuse:langfuse@postgres:5432/langfuse
+      # Feature flags / app settings
+      SIGNUP_ENABLED: ${ENABLE_SIGNUP:-false}
 
+      # Core DBs
+      DATABASE_URL: postgresql://langfuse:langfuse@postgres:5432/langfuse
+      LANGFUSE_DATABASE_URL: ${LANGFUSE_DATABASE_URL_INTERNAL:-postgresql://langfuse:langfuse@postgres:5432/langfuse}
       CLICKHOUSE_URL: http://clickhouse:8123
       CLICKHOUSE_MIGRATION_URL: clickhouse://clickhouse:9000
       CLICKHOUSE_USER: langfuse
@@ -90,7 +92,7 @@ services:
       REDIS_AUTH: ${REDIS_AUTH:-changeme}
       REDIS_TLS_ENABLED: "false"
 
-      # S3 / Blob (MinIO) — required for events; media/export optional but recommended
+      # S3 / Blob (MinIO)
       LANGFUSE_S3_EVENT_UPLOAD_BUCKET: ${S3_BUCKET:-langfuse}
       LANGFUSE_S3_EVENT_UPLOAD_REGION: ${S3_REGION:-us-east-1}
       LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://minio:9000
@@ -131,7 +133,10 @@ services:
       redis: { condition: service_healthy }
       minio: { condition: service_healthy }
     environment:
-      DATABASE_URL: postgres://langfuse:langfuse@postgres:5432/langfuse
+      # Use the same var name you requested, backed by the internal URL
+      DATABASE_URL: postgresql://langfuse:langfuse@postgres:5432/langfuse
+      LANGFUSE_DATABASE_URL: ${LANGFUSE_DATABASE_URL_INTERNAL:-postgresql://langfuse:langfuse@postgres:5432/langfuse}
+
       CLICKHOUSE_URL: http://clickhouse:8123
       CLICKHOUSE_MIGRATION_URL: clickhouse://clickhouse:9000
       CLICKHOUSE_USER: langfuse
@@ -139,11 +144,13 @@ services:
       CLICKHOUSE_DB: langfuse
       CLICKHOUSE_CLUSTER_ENABLED: "false"
 
+      # Cache (Redis)
       REDIS_HOST: redis
       REDIS_PORT: ${REDIS_PORT:-6379}
       REDIS_AUTH: ${REDIS_AUTH:-changeme}
       REDIS_TLS_ENABLED: "false"
 
+      # S3 / Blob (MinIO)
       LANGFUSE_S3_EVENT_UPLOAD_BUCKET: ${S3_BUCKET:-langfuse}
       LANGFUSE_S3_EVENT_UPLOAD_REGION: ${S3_REGION:-us-east-1}
       LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://minio:9000

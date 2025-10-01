@@ -20,7 +20,7 @@ except Exception:
     pass
 
 # set sqlalchemy.url from env if provided
-env_db = os.environ.get('DATABASE_URL')
+env_db = os.environ.get('APP_DATABASE_URL') or os.environ.get('DATABASE_URL')
 if env_db:
     config.set_main_option('sqlalchemy.url', env_db)
 

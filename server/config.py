@@ -7,10 +7,6 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
-
-
     # ---- LLM / tools ----
     OPENAI_API_KEY: SecretStr
     OLLAMA_HOST: AnyHttpUrl
@@ -54,7 +50,8 @@ class Settings(BaseSettings):
     MINIO_ROOT_PASSWORD: SecretStr
 
     # ---- Auth service (FastAPI) ----
-    DATABASE_URL: str
+    # Primary application database URL. (Renamed from DATABASE_URL to APP_DATABASE_URL.)
+    APP_DATABASE_URL: str
 
     # ---- JWT & cookie settings ----
     JWT_SECRET: SecretStr
@@ -75,11 +72,14 @@ class Settings(BaseSettings):
     ENABLE_SIGNUP: bool = False
 
     # ---- pydantic-settings v2 config ----
+    # Allow extra environment variables (for example Docker/compose injects
+    # several variables like COMPOSE_PROJECT_NAME and DATABASE_URL). We still
+    # read from a local .env file and keep case-sensitive keys.
     model_config = SettingsConfigDict(
         env_file=".env",
         env_prefix="",         # your keys are already uppercase exact
-        case_sensitive=True,   # keep strict since your keys are UPPERCASE
-        extra="forbid",        # catch unexpected/typo keys
+        case_sensitive=True,    # keep strict since your keys are UPPERCASE
+        extra="ignore",       # allow unrelated env keys to be present
     )
 
     # ---- Normalizers ----
@@ -96,8 +96,53 @@ class Settings(BaseSettings):
             return parts
         return v
 
+    @field_validator("APP_DATABASE_URL", mode="before")
+    @classmethod
+    def _normalize_db_url(cls, v):
+        """Ensure localhost is converted to 127.0.0.1 to avoid IPv6 (::1) resolution issues.
 
-settings = Settings()
+        Some setups expose Postgres only on IPv4 127.0.0.1 so psycopg's attempt
+        to connect via ::1 (when using host 'localhost') can fail with a confusing
+        error even though the service is healthy. Normalizing keeps behavior
+        consistent across environments while still respecting the original .env
+        value if it already specifies an explicit address or container hostname.
+        """
+        if not isinstance(v, str):
+            return v
+        try:
+            from urllib.parse import urlparse, urlunparse
+            p = urlparse(v)
+            if p.scheme.startswith("postgres") and p.hostname == "localhost":
+                # Rebuild netloc preserving credentials & port
+                userinfo = ""
+                if p.username:
+                    userinfo = p.username
+                    if p.password:
+                        userinfo += f":{p.password}"
+                    userinfo += "@"
+                host = "127.0.0.1"
+                port = f":{p.port}" if p.port else ""
+                new_netloc = f"{userinfo}{host}{port}"
+                v = urlunparse(p._replace(netloc=new_netloc))
+        except Exception:
+            # Best effort; fall back to original value
+            return v
+        return v
+
+
+def _load_settings_with_legacy_support() -> Settings:
+    """Instantiate Settings, supporting legacy DATABASE_URL env var.
+
+    If APP_DATABASE_URL isn't provided but legacy DATABASE_URL is, promote it so
+    existing local .env files or deployment configs continue to function.
+    """
+    import os
+    if 'APP_DATABASE_URL' not in os.environ and 'DATABASE_URL' in os.environ:
+        os.environ['APP_DATABASE_URL'] = os.environ['DATABASE_URL']
+    return Settings()
+
+
+settings = _load_settings_with_legacy_support()
 
 # Derived timedeltas (your existing pattern)
 ACCESS_EXPIRES = timedelta(minutes=settings.ACCESS_TTL_MIN)
