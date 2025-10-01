@@ -1,0 +1,144 @@
+"use client";
+import React, { useEffect, useRef, useState } from "react";
+
+type Status = "all" | "open" | "pending_review" | "closed";
+
+interface Props {
+  value: Status;
+  onChange: (v: Status) => void;
+  className?: string;
+}
+
+const OPTIONS: { value: Status; label: string }[] = [
+  { value: "all", label: "All statuses" },
+  { value: "open", label: "Open" },
+  { value: "pending_review", label: "Pending Review" },
+  { value: "closed", label: "Closed" },
+];
+
+export default function StatusSelect({ value, onChange, className = "" }: Props) {
+  const [open, setOpen] = useState(false);
+  const [highlight, setHighlight] = useState<number>(() => OPTIONS.findIndex((o) => o.value === value));
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const listRef = useRef<HTMLUListElement | null>(null);
+  const itemsRef = useRef<Array<HTMLLIElement | null>>([]);
+
+  useEffect(() => {
+    setHighlight(OPTIONS.findIndex((o) => o.value === value));
+  }, [value]);
+
+  useEffect(() => {
+    function onDoc(e: MouseEvent) {
+      if (!containerRef.current) return;
+      if (!containerRef.current.contains(e.target as Node)) setOpen(false);
+    }
+    document.addEventListener("mousedown", onDoc);
+    return () => document.removeEventListener("mousedown", onDoc);
+  }, []);
+
+  useEffect(() => {
+    if (open) {
+      const el = itemsRef.current[highlight];
+      if (el && listRef.current) {
+        const rect = el.getBoundingClientRect();
+        const parentRect = listRef.current.getBoundingClientRect();
+        if (rect.top < parentRect.top) el.scrollIntoView({ block: "nearest" });
+        if (rect.bottom > parentRect.bottom) el.scrollIntoView({ block: "nearest" });
+      }
+    }
+  }, [open, highlight]);
+
+  const toggle = () => setOpen((s) => !s);
+
+  const onKeyDownButton = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setOpen(true);
+      setHighlight((h) => (h < OPTIONS.length - 1 ? Math.max(0, h) : 0));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setOpen(true);
+      setHighlight((h) => (h > 0 ? h : OPTIONS.length - 1));
+    } else if (e.key === "\"" || e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      setOpen((s) => !s);
+    }
+  };
+
+  const onKeyDownList = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setHighlight((h) => Math.min(OPTIONS.length - 1, h + 1));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setHighlight((h) => Math.max(0, h - 1));
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      setHighlight(0);
+    } else if (e.key === "End") {
+      e.preventDefault();
+      setHighlight(OPTIONS.length - 1);
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      const opt = OPTIONS[highlight];
+      if (opt) {
+        onChange(opt.value);
+        setOpen(false);
+      }
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      setOpen(false);
+    }
+  };
+
+  return (
+    <div ref={containerRef} className={`relative inline-block ${className}`}>
+      {/* Native select fallback (visually hidden) */}
+      <select aria-hidden={true} tabIndex={-1} value={value} onChange={(e) => onChange(e.target.value as Status)} className="sr-only">
+        {OPTIONS.map((o) => (
+          <option key={o.value} value={o.value}>{o.label}</option>
+        ))}
+      </select>
+
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={toggle}
+        onKeyDown={onKeyDownButton}
+        className={`w-56 text-[15px] text-left rounded-xl px-3 py-2 pr-10 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-100 shadow-sm border border-transparent hover:shadow-md hover:border-slate-200 dark:hover:border-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 dark:focus-visible:ring-blue-600 transition`}
+      >
+        <span className="truncate">{OPTIONS.find((o) => o.value === value)?.label}</span>
+        <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
+        </span>
+      </button>
+
+      {open && (
+        <ul
+          ref={listRef}
+          role="listbox"
+          tabIndex={-1}
+          aria-activedescendant={OPTIONS[highlight] ? `status-opt-${OPTIONS[highlight].value}` : undefined}
+          onKeyDown={onKeyDownList}
+          className="absolute z-40 mt-2 w-56 max-h-60 overflow-auto rounded-xl bg-white py-1 shadow-lg ring-1 ring-black ring-opacity-5 dark:bg-gray-800 text-[15px]"
+        >
+          {OPTIONS.map((o, i) => (
+            <li
+              key={o.value}
+              id={`status-opt-${o.value}`}
+              role="option"
+              aria-selected={value === o.value}
+              ref={(el) => { void (itemsRef.current[i] = el); }}
+              onMouseEnter={() => setHighlight(i)}
+              onClick={() => { onChange(o.value); setOpen(false); }}
+              className={`cursor-pointer px-3 py-2 text-left ${i === highlight ? "bg-gray-100 dark:bg-gray-700" : ""} ${value === o.value ? "font-semibold" : ""} hover:bg-gray-100 dark:hover:bg-gray-700`}
+            >
+              {o.label}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

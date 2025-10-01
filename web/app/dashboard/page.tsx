@@ -1,5 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
+import PrioritySelect from "@/components/PrioritySelect";
+import StatusSelect from "@/components/StatusSelect";
 import { api } from "@/lib/api";
 import { useRouter } from "next/navigation";
 import { me as apiMe, logout as apiLogout } from "@/lib/auth";
@@ -209,36 +211,12 @@ export default function DashboardPage() {
   <div data-section="alerts-card" className="rounded-2xl bg-white dark:bg-gray-800/80 p-6 shadow-sm border border-gray-100/50 dark:border-gray-700 w-full max-w-4xl mx-auto">
                     <div data-section="filters" className="flex flex-col sm:flex-row items-start sm:items-center gap-3 mb-4">
                       <div className="flex items-center gap-2 w-full sm:w-auto">
-                        <div className="relative rounded-lg overflow-hidden">
-                          <select
-                            value={priorityFilter}
-                            onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setPriorityFilter(e.target.value as "all" | "low" | "medium" | "high")}
-                            className="appearance-none border rounded-lg px-3 py-2 pr-8 bg-white text-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-400 dark:focus:ring-blue-600 transition"
-                          >
-                            <option value="all">All priorities</option>
-                            <option value="low">Low</option>
-                            <option value="medium">Medium</option>
-                            <option value="high">High</option>
-                          </select>
-                          <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
-                          </div>
+                        <div>
+                          <PrioritySelect value={priorityFilter} onChange={(v) => setPriorityFilter(v)} />
                         </div>
 
-                        <div className="relative rounded-lg overflow-hidden">
-                          <select
-                            value={statusFilter}
-                            onChange={(e) => setStatusFilter(e.target.value)}
-                            className="appearance-none border rounded-lg px-3 py-2 pr-8 bg-white text-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-400 dark:focus:ring-blue-600 transition"
-                          >
-                            <option value="all">All statuses</option>
-                            <option value="open">Open</option>
-                            <option value="pending_review">Pending Review</option>
-                            <option value="closed">Closed</option>
-                          </select>
-                          <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
-                          </div>
+                        <div>
+                          <StatusSelect value={(statusFilter as any) || "all"} onChange={(v) => setStatusFilter(v)} />
                         </div>
                       </div>
                       <div className="ml-auto text-sm text-gray-500">Showing <span className="font-medium text-gray-700 dark:text-gray-200">{startIndex}-{endIndex}</span> of {filteredCases.length}</div>
