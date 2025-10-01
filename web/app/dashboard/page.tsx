@@ -300,7 +300,7 @@ export default function DashboardPage() {
               </div>
 
               <div className="sm:col-span-1 flex flex-col gap-4">
-                <div data-section="ai-insights" className="p-4 bg-white dark:bg-gray-800/80 rounded-2xl border shadow-sm sticky top-6">
+                <div data-section="ai-insights" className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600 sticky top-6">
                   <h3 className="font-semibold mb-2">AI Insights</h3>
                   <ul className="space-y-2 text-sm text-gray-700 dark:text-gray-300">
                     <li>3 cases flagged with unusual transaction patterns</li>
@@ -308,7 +308,7 @@ export default function DashboardPage() {
                     <li>Copilot suggests reviewing high-value refunds first</li>
                   </ul>
                 </div>
-                <div data-section="notifications" className="p-4 bg-white dark:bg-gray-800/80 rounded-2xl border shadow-sm sticky top-40">
+                <div data-section="notifications" className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600 sticky top-40">
                   <h3 className="font-semibold mb-2">Notifications</h3>
                   <div className="text-sm text-gray-600 dark:text-gray-300">No new system alerts</div>
                 </div>
