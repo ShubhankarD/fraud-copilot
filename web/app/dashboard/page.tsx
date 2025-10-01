@@ -105,12 +105,18 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="h-screen flex flex-col bg-gradient-to-tr from-slate-100 via-slate-100 to-slate-200 dark:from-gray-950 dark:via-gray-900 dark:to-gray-800 text-gray-900 dark:text-gray-100">
+    <div className="h-screen flex flex-col relative text-gray-900 dark:text-gray-100">
+      {/* Background split: 20% blue top, 80% gray bottom */}
+      <div className="absolute inset-0 -z-10">
+        <div className="h-[30%] bg-[#09214f]" />
+        <div className="h-[70%] bg-[#f6f6f6]" />
+      </div>
       <div className="flex-1 overflow-auto">
-  <header className="flex items-center justify-center px-6 py-6 bg-gradient-to-br from-blue-600 via-blue-400 to-indigo-200 text-gray-900 dark:bg-gradient-to-r dark:from-gray-800 dark:via-gray-700 dark:to-gray-700 dark:text-gray-100">
-          <div className="max-w-7xl w-full flex items-center gap-6">
+  <header className="flex items-center justify-center px-6 py-3 bg-white text-gray-900 dark:bg-gray-900 dark:text-gray-100">
+          <div className="max-w-7xl w-full relative flex items-center">
+            {/* Left: title */}
             <div className="flex items-center gap-4">
-              <div className="hidden md:block w-12 h-12 rounded-lg bg-white/10 flex items-center justify-center text-gray-900 dark:text-gray-100">
+              <div className="hidden md:block w-12 h-12 rounded-lg bg-white flex items-center justify-center text-gray-900 dark:text-gray-100">
                 <svg className="w-full h-full" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                   <text x="50" y="50" textAnchor="middle" dominantBaseline="middle" fontWeight="700" fontSize="56" fontFamily="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial" fill="currentColor">FA</text>
                 </svg>
@@ -121,24 +127,21 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            <div className="flex-1">
-              <div className="max-w-2xl mx-auto">
-                <div className="relative">
-                  <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search alerts, account, or merchent..." className="w-full rounded-full px-4 py-3 bg-white text-gray-900 placeholder-gray-500 shadow-md focus:outline-none dark:bg-gray-800 dark:text-gray-100 dark:placeholder-gray-400" />
-                </div>
+            {/* Center: search - absolutely centered to stay centered regardless of left/right widths */}
+            <div className="absolute left-1/2 transform -translate-x-1/2 w-full max-w-2xl px-4">
+              <div className="relative">
+                <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search alerts, account, or merchent..." className="w-full rounded-full px-4 py-3 bg-white text-gray-900 placeholder-gray-500 shadow-md focus:outline-none dark:bg-gray-800 dark:text-gray-100 dark:placeholder-gray-400" />
               </div>
             </div>
 
-            <div className="flex items-center gap-4">
-              <div className="hidden sm:flex items-center gap-3">
-                {currentUser && Array.isArray(currentUser.roles) && currentUser.roles.includes('admin') && (
-                  <button onClick={() => { router.push('/admin'); }} className="px-3 py-1 rounded bg-white/90 text-gray-900 dark:bg-white/10 dark:text-gray-100">Admin</button>
-                )}
-                <div className="text-sm">Assigned <span className="font-semibold">{cases.length}</span></div>
-              </div>
+            {/* Right: user/menu */}
+            <div className="ml-auto flex items-center gap-4">
+              {currentUser && Array.isArray(currentUser.roles) && currentUser.roles.includes('admin') && (
+                <button onClick={() => { router.push('/admin'); }} className="hidden sm:inline-block px-3 py-1 rounded bg-white text-gray-900 dark:bg-white/10 dark:text-gray-100">Admin</button>
+              )}
 
-                <div className="relative">
-                <button aria-label="User menu" onClick={() => setShowUserMenu((s) => !s)} className="w-10 h-10 rounded-full bg-white/90 text-gray-900 flex items-center justify-center font-medium dark:bg-white/10 dark:text-gray-100">U</button>
+              <div className="relative">
+                <button aria-label="User menu" onClick={() => setShowUserMenu((s) => !s)} className="w-10 h-10 rounded-full bg-white text-gray-900 flex items-center justify-center font-medium dark:bg-white/10 dark:text-gray-100">U</button>
                 {showUserMenu && (
                   <div className="absolute right-0 mt-2 w-40 bg-white dark:bg-gray-800 rounded-md shadow-lg ring-1 ring-black ring-opacity-5 z-20">
                     <button onClick={() => { toggleDarkMode(); setShowUserMenu(false); }} className="w-full text-left px-3 py-2 text-sm text-gray-700 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700">Theme</button>
@@ -156,7 +159,7 @@ export default function DashboardPage() {
               <div className="sm:col-span-2 flex flex-col gap-6">
                 {/* KPIs as direct children of the left column */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                  <button onClick={() => applyCardFilter('assigned')} className="p-4 rounded-2xl bg-white/90 shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all text-left flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600">
+                  <button onClick={() => applyCardFilter('assigned')} className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all text-left flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600">
                     <div className="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600 dark:bg-blue-900/30">📥</div>
                     <div>
                       <div className="text-xs text-gray-500 dark:text-gray-300">Alerts Assigned</div>
@@ -164,7 +167,7 @@ export default function DashboardPage() {
                     </div>
                   </button>
 
-                  <button onClick={() => applyCardFilter('high')} className="p-4 rounded-2xl bg-white/90 shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all text-left flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600">
+                  <button onClick={() => applyCardFilter('high')} className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all text-left flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600">
                     <div className="w-10 h-10 rounded-lg bg-red-50 flex items-center justify-center text-red-600 dark:bg-red-900/30">🔥</div>
                     <div>
                       <div className="text-xs text-red-600">High Priority</div>
@@ -172,7 +175,7 @@ export default function DashboardPage() {
                     </div>
                   </button>
 
-                  <button onClick={() => applyCardFilter('pending')} className="p-4 rounded-2xl bg-white/90 shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all text-left flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600">
+                  <button onClick={() => applyCardFilter('pending')} className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all text-left flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600">
                     <div className="w-10 h-10 rounded-lg bg-yellow-50 flex items-center justify-center text-yellow-600 dark:bg-yellow-900/30">⏳</div>
                     <div>
                       <div className="text-xs text-gray-500 dark:text-gray-300">Pending Actions</div>
@@ -180,7 +183,7 @@ export default function DashboardPage() {
                     </div>
                   </button>
 
-                  <button className="p-4 rounded-2xl bg-white/90 shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all text-left flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600">
+                  <button className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all text-left flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600">
                     <div className="w-10 h-10 rounded-lg bg-green-50 flex items-center justify-center text-green-600 dark:bg-green-900/30">✅</div>
                     <div>
                       <div className="text-xs text-gray-500 dark:text-gray-300">Closed This Week</div>
@@ -189,7 +192,7 @@ export default function DashboardPage() {
                   </button>
                 </div>
 
-  <div className="rounded-2xl bg-white/90 dark:bg-gray-800/80 p-6 shadow-sm border border-gray-100/50 dark:border-gray-700">
+  <div className="rounded-2xl bg-white dark:bg-gray-800/80 p-6 shadow-sm border border-gray-100/50 dark:border-gray-700">
                     <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 mb-4">
                       <div className="flex items-center gap-2 w-full sm:w-auto">
                         <div className="relative rounded-lg overflow-hidden">
@@ -283,7 +286,7 @@ export default function DashboardPage() {
               </div>
 
               <div className="sm:col-span-1 flex flex-col gap-4">
-                <div className="p-4 bg-white/90 dark:bg-gray-800/80 rounded-2xl border shadow-sm sticky top-6">
+                <div className="p-4 bg-white dark:bg-gray-800/80 rounded-2xl border shadow-sm sticky top-6">
                   <h3 className="font-semibold mb-2">AI Insights</h3>
                   <ul className="space-y-2 text-sm text-gray-700 dark:text-gray-300">
                     <li>3 cases flagged with unusual transaction patterns</li>
@@ -291,7 +294,7 @@ export default function DashboardPage() {
                     <li>Copilot suggests reviewing high-value refunds first</li>
                   </ul>
                 </div>
-                <div className="p-4 bg-white/90 dark:bg-gray-800/80 rounded-2xl border shadow-sm sticky top-40">
+                <div className="p-4 bg-white dark:bg-gray-800/80 rounded-2xl border shadow-sm sticky top-40">
                   <h3 className="font-semibold mb-2">Notifications</h3>
                   <div className="text-sm text-gray-600 dark:text-gray-300">No new system alerts</div>
                 </div>
