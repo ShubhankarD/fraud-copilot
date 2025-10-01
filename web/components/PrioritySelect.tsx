@@ -115,7 +115,7 @@ export default function PrioritySelect({ value, onChange, className = "" }: Prop
         aria-expanded={open}
         onClick={toggle}
         onKeyDown={onKeyDownButton}
-        className={`w-56 text-[15px] text-left rounded-xl px-3 py-2 pr-10 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-100 shadow-sm border border-transparent hover:shadow-md hover:border-slate-200 dark:hover:border-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 dark:focus-visible:ring-blue-600 transition`}
+        className={`w-56 text-[15px] text-left rounded-xl px-3 py-2 pr-10 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-100 shadow-sm border border-gray-100/50 dark:border-gray-700 hover:shadow-md hover:border-slate-200 dark:hover:border-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 dark:focus-visible:ring-blue-600 transition`}
       >
         <span className="truncate">{OPTIONS.find((o) => o.value === value)?.label}</span>
         <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
