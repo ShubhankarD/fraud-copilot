@@ -154,13 +154,13 @@ export default function DashboardPage() {
             </div>
 
             {/* Search centered relative to the viewport (header is full-width). Constrain max width so it doesn't stretch too wide. */}
-            <div className="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 w-full px-4">
+            <div className="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 w-full px-4 pointer-events-none">
               <div className="mx-auto w-full max-w-3xl">
                 <input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search alerts, account, or merchant..."
-                  className="w-full rounded-full px-4 py-3 bg-white text-gray-900 placeholder-gray-500 shadow-md focus:outline-none dark:bg-gray-800 dark:text-gray-100 dark:placeholder-gray-400"
+                  className="w-full rounded-full px-4 py-3 bg-white text-gray-900 placeholder-gray-500 shadow-md focus:outline-none dark:bg-gray-800 dark:text-gray-100 dark:placeholder-gray-400 pointer-events-auto"
                 />
               </div>
             </div>
