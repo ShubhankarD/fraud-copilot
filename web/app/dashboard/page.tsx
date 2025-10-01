@@ -112,10 +112,10 @@ export default function DashboardPage() {
         <div className="h-[70%] bg-[#f6f6f6]" />
       </div>
       <div className="flex-1 overflow-auto">
-        <header data-section="header" className="px-6 py-3 bg-white text-gray-900 dark:bg-gray-900 dark:text-gray-100">
-          <div className="max-w-7xl mx-auto relative">
-            {/* Left + Right aligned inside a row so they sit at the container edges */}
-            <div className="flex items-center justify-between">
+        <header data-section="header" className="w-full bg-white text-gray-900 dark:bg-gray-900 dark:text-gray-100">
+          <div className="relative w-full px-6 py-3">
+            {/* Left + Right aligned inside a full-width row with padding */}
+            <div className="flex items-center justify-between w-full">
               <div className="flex items-center gap-4">
                 <div className="w-10 h-10 rounded-lg bg-white flex items-center justify-center text-gray-900 dark:bg-white/10 dark:text-gray-100">
                   <svg className="w-full h-full" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -134,25 +134,35 @@ export default function DashboardPage() {
                 )}
 
                 <div className="relative">
-                  <button aria-label="User menu" onClick={() => setShowUserMenu((s) => !s)} className="w-10 h-10 rounded-full bg-white text-gray-900 flex items-center justify-center font-medium dark:bg-white/10 dark:text-gray-100">U</button>
+                  <button
+                    aria-label="User menu"
+                    aria-haspopup="true"
+                    aria-expanded={showUserMenu}
+                    onClick={() => setShowUserMenu((s) => !s)}
+                    className="w-10 h-10 rounded-full bg-[#09214f] text-white flex items-center justify-center font-medium dark:bg-[#09214f] dark:text-white"
+                  >
+                    U
+                  </button>
                   {showUserMenu && (
-                    <div className="absolute right-0 mt-2 w-40 bg-white dark:bg-gray-800 rounded-md shadow-lg ring-1 ring-black ring-opacity-5 z-20">
-                      <button onClick={() => { toggleDarkMode(); setShowUserMenu(false); }} className="w-full text-left px-3 py-2 text-sm text-gray-700 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700">Theme</button>
-                      <button onClick={() => { setShowUserMenu(false); doLogout(); }} className="w-full text-left px-3 py-2 text-sm text-red-600 hover:bg-gray-100 dark:hover:bg-gray-700">Sign out</button>
+                    <div role="menu" aria-label="User menu" className="absolute right-0 mt-2 w-40 bg-white dark:bg-gray-800 rounded-md shadow-lg ring-1 ring-black ring-opacity-5 z-20">
+                      <button role="menuitem" onClick={() => { toggleDarkMode(); setShowUserMenu(false); }} className="w-full text-left px-3 py-2 text-sm text-gray-700 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700">Dark theme</button>
+                      <button role="menuitem" onClick={() => { setShowUserMenu(false); doLogout(); }} className="w-full text-left px-3 py-2 text-sm text-red-600 hover:bg-gray-100 dark:hover:bg-gray-700">Logout</button>
                     </div>
                   )}
                 </div>
               </div>
             </div>
 
-            {/* Absolutely centered search placed within the same max-width container so it aligns with page content center */}
-            <div className="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 w-full max-w-2xl px-4">
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search alerts, account, or merchant..."
-                className="w-full rounded-full px-4 py-3 bg-white text-gray-900 placeholder-gray-500 shadow-md focus:outline-none dark:bg-gray-800 dark:text-gray-100 dark:placeholder-gray-400"
-              />
+            {/* Search centered relative to the viewport (header is full-width). Constrain max width so it doesn't stretch too wide. */}
+            <div className="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 w-full px-4">
+              <div className="mx-auto w-full max-w-3xl">
+                <input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search alerts, account, or merchant..."
+                  className="w-full rounded-full px-4 py-3 bg-white text-gray-900 placeholder-gray-500 shadow-md focus:outline-none dark:bg-gray-800 dark:text-gray-100 dark:placeholder-gray-400"
+                />
+              </div>
             </div>
           </div>
         </header>
