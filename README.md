@@ -1,4 +1,4 @@
-# Fraud Analyst Copilot — macOS Demo (Local-First)
+# Fraud Analyst Copilot
 
 This build removes Dev Container complexity so you can run locally on Apple Silicon with your existing **Node/npm** and **Python**.
 

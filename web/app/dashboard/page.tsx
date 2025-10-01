@@ -4,14 +4,28 @@ import { api } from "@/lib/api";
 import { useRouter } from "next/navigation";
 import { me as apiMe, logout as apiLogout } from "@/lib/auth";
 
+type CaseType = {
+  alert_id: string;
+  priority?: string;
+  severity?: string;
+  status?: string;
+  assigned_at?: string;
+  sla_due?: string;
+  customer_name?: string;
+  merchant?: string;
+};
+
 export default function DashboardPage() {
-  const [cases, setCases] = useState<any[]>([]);
+  const [cases, setCases] = useState<CaseType[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<{ id: number; email: string; roles?: string[] } | null>(null);
   const router = useRouter();
+  const [showUserMenu, setShowUserMenu] = useState(false);
   const [search, setSearch] = useState("");
   const [priorityFilter, setPriorityFilter] = useState<"all" | "low" | "medium" | "high">("all");
   const [statusFilter, setStatusFilter] = useState<string | "all">("all");
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const PAGE_SIZE = 10;
 
   useEffect(() => {
     let mounted = true;
@@ -20,26 +34,16 @@ export default function DashboardPage() {
         const data = await api("/cases/my");
         if (mounted) setCases(data || []);
       } catch (e) {
-        // redirect to login if unauthenticated
-        try {
-          router.replace("/login");
-        } catch (_) {}
-      } finally {
-        if (mounted) setLoading(false);
-      }
+        try { router.replace("/login"); } catch (_) {}
+      } finally { if (mounted) setLoading(false); }
     })();
     return () => { mounted = false; };
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     let mounted = true;
     (async () => {
-      try {
-        const u = await apiMe();
-        if (mounted) setCurrentUser(u);
-      } catch (e) {
-        if (mounted) setCurrentUser(null);
-      }
+      try { const u = await apiMe(); if (mounted) setCurrentUser(u); } catch (e) { if (mounted) setCurrentUser(null); }
     })();
     return () => { mounted = false; };
   }, []);
@@ -47,11 +51,10 @@ export default function DashboardPage() {
   const toggleDarkMode = () => document.documentElement.classList.toggle('dark');
   const doLogout = async () => { await apiLogout(); window.location.href = '/login'; };
 
-  // derived metrics
   const totalAssigned = cases.length;
   const highPriority = cases.filter((c) => (c.priority || c.severity || "").toString().toLowerCase() === "high").length;
   const pendingActions = cases.filter((c) => (c.status || "").toString().toLowerCase().includes("pending") || (c.status || "").toString().toLowerCase().includes("review")).length;
-  const closedThisWeek = cases.filter((c) => (c.status || "").toString().toLowerCase() === "closed").length; // approximate
+  const closedThisWeek = cases.filter((c) => (c.status || "").toString().toLowerCase() === "closed").length;
 
   const filteredCases = cases.filter((c) => {
     if (priorityFilter !== "all") {
@@ -71,180 +74,232 @@ export default function DashboardPage() {
     return true;
   });
 
+  // Pagination helpers
+  const totalPages = Math.max(1, Math.ceil(filteredCases.length / PAGE_SIZE));
+  useEffect(() => {
+    // reset to first page when filters/search change
+    setCurrentPage(1);
+  }, [search, priorityFilter, statusFilter]);
+
+  useEffect(() => {
+    // clamp current page if filtered length changes
+    if (currentPage > totalPages) setCurrentPage(totalPages);
+  }, [currentPage, totalPages]);
+
+  const startIndex = filteredCases.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
+  const endIndex = Math.min(filteredCases.length, currentPage * PAGE_SIZE);
+  const paginatedCases = filteredCases.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
   function applyCardFilter(card: string) {
     if (card === "high") setPriorityFilter("high");
     if (card === "pending") setStatusFilter("pending_review");
     if (card === "assigned") { setPriorityFilter("all"); setStatusFilter("all"); }
   }
 
+  const getPriorityColor = (p?: string) => {
+    const val = (p || "").toString().toLowerCase();
+    if (val === "high") return "bg-red-100 text-red-700 dark:bg-red-900/40";
+    if (val === "medium") return "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/40";
+    if (val === "low") return "bg-green-100 text-green-700 dark:bg-green-900/40";
+    return "bg-gray-100 text-gray-700 dark:bg-gray-800/40";
+  };
+
   return (
-    <div className="h-screen flex flex-col bg-gradient-to-tr from-gray-50 via-gray-100 to-gray-200 text-gray-900 dark:bg-gradient-to-tr dark:from-gray-900 dark:via-gray-800 dark:to-gray-900 dark:text-gray-100">
-      {/* Header Bar (shared) */}
-      <header className="flex items-center justify-between px-4 py-2 border-b bg-white dark:bg-gray-800 dark:border-gray-700 shadow-sm">
-        <h1 className="text-xl font-bold bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 bg-clip-text text-transparent">
-          Fraud Analyst Copilot
-        </h1>
-          <div className="flex items-center gap-4">
-            {/* global search */}
+    <div className="h-screen flex flex-col bg-gradient-to-tr from-slate-100 via-slate-100 to-slate-200 dark:from-gray-950 dark:via-gray-900 dark:to-gray-800 text-gray-900 dark:text-gray-100">
+      <div className="flex-1 overflow-auto">
+  <header className="flex items-center justify-center px-6 py-6 bg-gradient-to-br from-blue-600 via-blue-400 to-indigo-200 text-gray-900 dark:bg-gradient-to-r dark:from-gray-800 dark:via-gray-700 dark:to-gray-700 dark:text-gray-100">
+          <div className="max-w-7xl w-full flex items-center gap-6">
+            <div className="flex items-center gap-4">
+              <div className="hidden md:block w-12 h-12 rounded-lg bg-white/10 flex items-center justify-center text-gray-900 dark:text-gray-100">
+                <svg className="w-full h-full" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <text x="50" y="50" textAnchor="middle" dominantBaseline="middle" fontWeight="700" fontSize="56" fontFamily="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial" fill="currentColor">FA</text>
+                </svg>
+              </div>
+              <div>
+                <div className="text-lg font-semibold">Fraud Analyst Copilot</div>
+                <div className="text-xs opacity-80">Analyst Workspace</div>
+              </div>
+            </div>
+
+            <div className="flex-1">
+              <div className="max-w-2xl mx-auto">
                 <div className="relative">
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search alerts, account, or customer..."
-                className="w-72 border rounded-lg px-3 py-2 bg-gray-50 dark:bg-gray-700 dark:text-gray-100 border-gray-300 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-300"
-              />
-              {search && (
-                <button onClick={() => setSearch("")} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-300">✕</button>
-              )}
-            </div>
-            <div className="flex items-center gap-2">
-            {currentUser && Array.isArray(currentUser.roles) && currentUser.roles.includes('admin') && (
-              <button
-                onClick={() => { window.location.href = '/admin'; }}
-                className="px-3 py-1.5 text-sm rounded border bg-white text-gray-700 hover:bg-gray-100 dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600 dark:hover:bg-gray-600"
-              >
-                Admin
-              </button>
-            )}
-            {currentUser && (
-              <button
-                onClick={() => { window.location.href = '/dashboard'; }}
-                className="px-3 py-1.5 text-sm rounded border bg-white text-gray-700 hover:bg-gray-100 dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600 dark:hover:bg-gray-600"
-              >
-                Dashboard
-              </button>
-            )}
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="text-sm text-gray-600 dark:text-gray-400 mr-2">Assigned cases: {cases.length}</div>
-          <button
-            onClick={toggleDarkMode}
-            className="px-3 py-1.5 text-sm rounded border
-                       bg-white text-gray-700 hover:bg-gray-100
-                       dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600 dark:hover:bg-gray-600"
-          >
-            Toggle Dark Mode
-          </button>
-          <button
-            onClick={doLogout}
-            className="px-3 py-1.5 text-sm rounded border
-                       bg-white text-gray-700 hover:bg-gray-100
-                       dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600 dark:hover:bg-gray-600"
-          >
-            Logout
-          </button>
-        </div>
-      </header>
-      <main className="p-6 flex-1 overflow-auto">
-        <div className="max-w-7xl mx-auto grid grid-cols-12 gap-6">
-          {/* Left/Main: overview + list */}
-          <div className="col-span-8">
-            {/* Overview cards */}
-            <div className="grid grid-cols-4 gap-4 mb-4">
-        <button onClick={() => applyCardFilter('assigned')} className="p-4 bg-white dark:bg-gray-800 rounded shadow-sm text-left hover:shadow-md border border-gray-100 dark:border-gray-700">
-          <div className="text-sm text-gray-500">Alerts Assigned</div>
-                <div className="text-2xl font-bold">{totalAssigned} Active</div>
-              </button>
-              <button onClick={() => applyCardFilter('high')} className="p-4 bg-white dark:bg-gray-800 rounded shadow-sm text-left hover:shadow-md border border-gray-100 dark:border-gray-700">
-                <div className="text-sm text-gray-500">High Priority Alerts</div>
-                <div className="text-2xl font-bold text-red-600">{highPriority}</div>
-              </button>
-              <button onClick={() => applyCardFilter('pending')} className="p-4 bg-white dark:bg-gray-800 rounded shadow-sm text-left hover:shadow-md border border-gray-100 dark:border-gray-700">
-                <div className="text-sm text-gray-500">Pending Actions</div>
-                <div className="text-2xl font-bold">{pendingActions}</div>
-              </button>
-              <div className="p-4 bg-white dark:bg-gray-800 rounded shadow-sm text-left border border-gray-100 dark:border-gray-700">
-                <div className="text-sm text-gray-500">Closed This Week</div>
-                <div className="text-2xl font-bold">{closedThisWeek}</div>
+                  <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search alerts, account, or merchent..." className="w-full rounded-full px-4 py-3 bg-white text-gray-900 placeholder-gray-500 shadow-md focus:outline-none dark:bg-gray-800 dark:text-gray-100 dark:placeholder-gray-400" />
+                </div>
               </div>
             </div>
 
-            {/* Filters + actions */}
-            <div className="flex items-center gap-3 mb-3">
-        <select value={priorityFilter} onChange={(e) => setPriorityFilter(e.target.value as any)} className="border rounded px-2 py-1 bg-white text-gray-900 dark:bg-gray-800 dark:text-gray-100 dark:border-gray-600">
-          <option value="all">All priorities</option>
-          <option value="low">Low</option>
-          <option value="medium">Medium</option>
-          <option value="high">High</option>
-        </select>
-                <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="border rounded px-2 py-1 bg-white text-gray-900 dark:bg-gray-800 dark:text-gray-100 dark:border-gray-600">
-                  <option value="all">All statuses</option>
-                  <option value="open">Open</option>
-                  <option value="pending_review">Pending Review</option>
-                  <option value="closed">Closed</option>
-                </select>
-              <div className="ml-auto text-sm text-gray-500">Showing {filteredCases.length} of {cases.length}</div>
-            </div>
-
-            {/* Case list / table */}
-            <div className="bg-white dark:bg-gray-800 rounded shadow-sm overflow-hidden border border-gray-100 dark:border-gray-700">
-              <table className="w-full text-left">
-                <thead className="bg-gray-50 dark:bg-gray-700 border-b dark:border-gray-600">
-                  <tr>
-                    <th className="px-4 py-3 text-sm">Alert ID</th>
-                    <th className="px-4 py-3 text-sm">Priority</th>
-                    <th className="px-4 py-3 text-sm">Status</th>
-                    <th className="px-4 py-3 text-sm">Assigned Date</th>
-                    <th className="px-4 py-3 text-sm">SLA</th>
-                    <th className="px-4 py-3 text-sm"></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {loading ? (
-                    <tr><td colSpan={6} className="p-4 text-gray-500">Loading...</td></tr>
-                  ) : filteredCases.length === 0 ? (
-                    <tr><td colSpan={6} className="p-4 text-gray-600">No alerts match your filters.</td></tr>
-                  ) : (
-                    filteredCases.map((c: any) => (
-                      <tr key={c.alert_id} className="border-b hover:bg-gray-50 dark:hover:bg-gray-700">
-                        <td className="px-4 py-3 align-middle">{c.alert_id}</td>
-                        <td className="px-4 py-3 align-middle">{c.priority || c.severity || '—'}</td>
-                        <td className="px-4 py-3 align-middle">{c.status || 'open'}</td>
-                        <td className="px-4 py-3 align-middle">{c.assigned_at ? new Date(c.assigned_at).toLocaleDateString() : '—'}</td>
-                        <td className="px-4 py-3 align-middle">{c.sla_due ? (<span className="text-sm text-red-600">{c.sla_due}</span>) : '—'}</td>
-                        <td className="px-4 py-3 align-middle text-right">
-                          <button onClick={() => router.push(`/?alert=${encodeURIComponent(c.alert_id)}`)} className="px-3 py-1 rounded border text-sm bg-gray-50 dark:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600">Open with Copilot</button>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* Right: AI Insights */}
-          <aside className="col-span-4">
-            <div className="sticky top-6 space-y-4">
-              <div className="p-4 bg-white dark:bg-gray-800 dark:text-gray-100 rounded shadow-sm border border-gray-100 dark:border-gray-700">
-                <h3 className="font-semibold mb-2">AI Insights</h3>
-                <ul className="space-y-2 text-sm text-gray-700 dark:text-gray-300">
-                  <li>3 cases flagged with unusual transaction patterns</li>
-                  <li>2 accounts show suspicious velocity</li>
-                  <li>Copilot suggests reviewing high-value refunds first</li>
-                </ul>
+            <div className="flex items-center gap-4">
+              <div className="hidden sm:flex items-center gap-3">
+                {currentUser && Array.isArray(currentUser.roles) && currentUser.roles.includes('admin') && (
+                  <button onClick={() => { router.push('/admin'); }} className="px-3 py-1 rounded bg-white/90 text-gray-900 dark:bg-white/10 dark:text-gray-100">Admin</button>
+                )}
+                <div className="text-sm">Assigned <span className="font-semibold">{cases.length}</span></div>
               </div>
-              <div className="p-4 bg-white dark:bg-gray-800 dark:text-gray-100 rounded shadow-sm border border-gray-100 dark:border-gray-700">
-                <h3 className="font-semibold mb-2">Notifications</h3>
-                <div className="text-sm text-gray-600 dark:text-gray-300">No new system alerts</div>
-              </div>
-            </div>
-          </aside>
 
-          {/* Footer / quick links */}
-          <div className="col-span-12 mt-6 text-sm text-gray-500 dark:text-gray-400">
-            <div className="max-w-7xl mx-auto flex justify-between items-center">
-              <div>Compliance note: All actions are recorded for audit.</div>
-              <div className="flex gap-4">
-                <a className="text-blue-600 dark:text-blue-400 hover:underline" href="#">Knowledge Base</a>
-                <a className="text-blue-600 dark:text-blue-400 hover:underline" href="#">Help</a>
-                <a className="text-blue-600 dark:text-blue-400 hover:underline" href="#">Support</a>
+                <div className="relative">
+                <button aria-label="User menu" onClick={() => setShowUserMenu((s) => !s)} className="w-10 h-10 rounded-full bg-white/90 text-gray-900 flex items-center justify-center font-medium dark:bg-white/10 dark:text-gray-100">U</button>
+                {showUserMenu && (
+                  <div className="absolute right-0 mt-2 w-40 bg-white dark:bg-gray-800 rounded-md shadow-lg ring-1 ring-black ring-opacity-5 z-20">
+                    <button onClick={() => { toggleDarkMode(); setShowUserMenu(false); }} className="w-full text-left px-3 py-2 text-sm text-gray-700 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700">Theme</button>
+                    <button onClick={() => { setShowUserMenu(false); doLogout(); }} className="w-full text-left px-3 py-2 text-sm text-red-600 hover:bg-gray-100 dark:hover:bg-gray-700">Sign out</button>
+                  </div>
+                )}
               </div>
             </div>
           </div>
-        </div>
-      </main>
+        </header>
+
+        <main className="p-8">
+          <div className="max-w-7xl mx-auto">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 items-start">
+              <div className="sm:col-span-2 flex flex-col gap-6">
+                {/* KPIs as direct children of the left column */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <button onClick={() => applyCardFilter('assigned')} className="p-4 rounded-2xl bg-white/90 shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all text-left flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600">
+                    <div className="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600 dark:bg-blue-900/30">📥</div>
+                    <div>
+                      <div className="text-xs text-gray-500 dark:text-gray-300">Alerts Assigned</div>
+                      <div className="text-2xl font-extrabold mt-1">{totalAssigned}</div>
+                    </div>
+                  </button>
+
+                  <button onClick={() => applyCardFilter('high')} className="p-4 rounded-2xl bg-white/90 shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all text-left flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600">
+                    <div className="w-10 h-10 rounded-lg bg-red-50 flex items-center justify-center text-red-600 dark:bg-red-900/30">🔥</div>
+                    <div>
+                      <div className="text-xs text-red-600">High Priority</div>
+                      <div className="text-2xl font-extrabold mt-1 text-red-600">{highPriority}</div>
+                    </div>
+                  </button>
+
+                  <button onClick={() => applyCardFilter('pending')} className="p-4 rounded-2xl bg-white/90 shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all text-left flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600">
+                    <div className="w-10 h-10 rounded-lg bg-yellow-50 flex items-center justify-center text-yellow-600 dark:bg-yellow-900/30">⏳</div>
+                    <div>
+                      <div className="text-xs text-gray-500 dark:text-gray-300">Pending Actions</div>
+                      <div className="text-2xl font-extrabold mt-1">{pendingActions}</div>
+                    </div>
+                  </button>
+
+                  <button className="p-4 rounded-2xl bg-white/90 shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all text-left flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600">
+                    <div className="w-10 h-10 rounded-lg bg-green-50 flex items-center justify-center text-green-600 dark:bg-green-900/30">✅</div>
+                    <div>
+                      <div className="text-xs text-gray-500 dark:text-gray-300">Closed This Week</div>
+                      <div className="text-2xl font-extrabold mt-1">{closedThisWeek}</div>
+                    </div>
+                  </button>
+                </div>
+
+  <div className="rounded-2xl bg-white/90 dark:bg-gray-800/80 p-6 shadow-sm border border-gray-100/50 dark:border-gray-700">
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 mb-4">
+                      <div className="flex items-center gap-2 w-full sm:w-auto">
+                        <div className="relative rounded-lg overflow-hidden">
+                          <select
+                            value={priorityFilter}
+                            onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setPriorityFilter(e.target.value as "all" | "low" | "medium" | "high")}
+                            className="appearance-none border rounded-lg px-3 py-2 pr-8 bg-white text-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-400 dark:focus:ring-blue-600 transition"
+                          >
+                            <option value="all">All priorities</option>
+                            <option value="low">Low</option>
+                            <option value="medium">Medium</option>
+                            <option value="high">High</option>
+                          </select>
+                          <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
+                          </div>
+                        </div>
+
+                        <div className="relative rounded-lg overflow-hidden">
+                          <select
+                            value={statusFilter}
+                            onChange={(e) => setStatusFilter(e.target.value)}
+                            className="appearance-none border rounded-lg px-3 py-2 pr-8 bg-white text-gray-700 dark:bg-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-400 dark:focus:ring-blue-600 transition"
+                          >
+                            <option value="all">All statuses</option>
+                            <option value="open">Open</option>
+                            <option value="pending_review">Pending Review</option>
+                            <option value="closed">Closed</option>
+                          </select>
+                          <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="ml-auto text-sm text-gray-500">Showing <span className="font-medium text-gray-700 dark:text-gray-200">{startIndex}-{endIndex}</span> of {filteredCases.length}</div>
+                    </div>
+
+                    <div className="mt-4">
+                      {loading ? (
+                        <div className="p-6 bg-white rounded-lg border dark:bg-gray-800 dark:text-gray-200 dark:border-gray-800">Loading...</div>
+                      ) : filteredCases.length === 0 ? (
+                        <div className="p-6 bg-white rounded-lg border text-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:border-gray-800">No alerts match your filters.</div>
+                      ) : (
+                        <>
+                        <div className="overflow-x-auto rounded-lg border dark:border-gray-800">
+                          <table className="w-full table-auto">
+                            <thead className="bg-gray-50 dark:bg-gray-800/40">
+                              <tr>
+                                <th className="text-left px-4 py-3 text-sm">Alert ID</th>
+                                <th className="text-left px-4 py-3 text-sm">Merchent</th>
+                                <th className="text-left px-4 py-3 text-sm">Priority</th>
+                                <th className="text-left px-4 py-3 text-sm">Status</th>
+                                <th className="text-left px-4 py-3 text-sm">Assigned</th>
+                                <th className="px-4 py-3 text-sm"></th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {paginatedCases.map((c: CaseType) => (
+                                <tr key={c.alert_id} className="border-t border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800">
+                                  <td className="px-4 py-4 align-middle">{c.alert_id}</td>
+                                  <td className="px-4 py-4 align-middle text-sm text-gray-600 dark:text-gray-300">{c.customer_name || c.merchant || '—'}</td>
+                                  <td className="px-4 py-4 align-middle">
+                                    <span className={`${getPriorityColor(c.priority || c.severity)} inline-block px-3 py-1 rounded-full text-sm font-semibold`}>{(c.priority || c.severity || '—').toString()}</span>
+                                  </td>
+                                  <td className="px-4 py-4 align-middle">{c.status || 'open'}</td>
+                                  <td className="px-4 py-4 align-middle text-sm text-gray-500 dark:text-gray-400">{c.assigned_at ? new Date(c.assigned_at).toLocaleDateString() : '—'}</td>
+                                  <td className="px-4 py-4 align-middle text-right">
+                                    <button onClick={() => router.push(`/?alert=${encodeURIComponent(c.alert_id)}`)} className="px-3 py-1 rounded border text-sm bg-gray-50 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-100">Open with Copilot</button>
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+
+                        {/* Pagination controls */}
+                        <div className="mt-3 flex items-center justify-between">
+                          <div className="text-sm text-gray-600 dark:text-gray-300">Page <span className="font-medium">{currentPage}</span> of <span className="font-medium">{totalPages}</span></div>
+                          <div className="flex items-center gap-2">
+                            <button onClick={() => setCurrentPage((p) => Math.max(1, p - 1))} disabled={currentPage === 1} className="px-3 py-1 rounded border bg-white dark:bg-gray-800 disabled:opacity-50">Prev</button>
+                            {Array.from({ length: totalPages }).map((_, i) => (
+                              <button key={i} onClick={() => setCurrentPage(i + 1)} className={`px-3 py-1 rounded ${currentPage === i + 1 ? 'bg-gray-200 dark:bg-gray-700' : 'bg-white dark:bg-gray-800'} border`}>{i + 1}</button>
+                            ))}
+                            <button onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages} className="px-3 py-1 rounded border bg-white dark:bg-gray-800 disabled:opacity-50">Next</button>
+                          </div>
+                        </div>
+                        </>
+                      )}
+                    </div>
+                </div>
+              </div>
+
+              <div className="sm:col-span-1 flex flex-col gap-4">
+                <div className="p-4 bg-white/90 dark:bg-gray-800/80 rounded-2xl border shadow-sm sticky top-6">
+                  <h3 className="font-semibold mb-2">AI Insights</h3>
+                  <ul className="space-y-2 text-sm text-gray-700 dark:text-gray-300">
+                    <li>3 cases flagged with unusual transaction patterns</li>
+                    <li>2 accounts show suspicious velocity</li>
+                    <li>Copilot suggests reviewing high-value refunds first</li>
+                  </ul>
+                </div>
+                <div className="p-4 bg-white/90 dark:bg-gray-800/80 rounded-2xl border shadow-sm sticky top-40">
+                  <h3 className="font-semibold mb-2">Notifications</h3>
+                  <div className="text-sm text-gray-600 dark:text-gray-300">No new system alerts</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
     </div>
   );
 }
