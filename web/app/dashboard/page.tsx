@@ -112,7 +112,7 @@ export default function DashboardPage() {
         <div className="h-[70%] bg-[#f6f6f6]" />
       </div>
       <div className="flex-1 overflow-auto">
-  <header className="flex items-center justify-center px-6 py-3 bg-white text-gray-900 dark:bg-gray-900 dark:text-gray-100">
+  <header data-section="header" className="flex items-center justify-center px-6 py-3 bg-white text-gray-900 dark:bg-gray-900 dark:text-gray-100">
           <div className="max-w-7xl w-full relative flex items-center">
             {/* Left: title */}
             <div className="flex items-center gap-4">
@@ -158,7 +158,7 @@ export default function DashboardPage() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 items-start">
               <div className="sm:col-span-2 flex flex-col gap-6">
                 {/* KPIs as direct children of the left column */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div data-section="kpi-cards" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                   <button onClick={() => applyCardFilter('assigned')} className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all text-left flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600">
                     <div className="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600 dark:bg-blue-900/30">📥</div>
                     <div>
@@ -192,8 +192,8 @@ export default function DashboardPage() {
                   </button>
                 </div>
 
-  <div className="rounded-2xl bg-white dark:bg-gray-800/80 p-6 shadow-sm border border-gray-100/50 dark:border-gray-700">
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 mb-4">
+  <div data-section="alerts-card" className="rounded-2xl bg-white dark:bg-gray-800/80 p-6 shadow-sm border border-gray-100/50 dark:border-gray-700 w-full max-w-4xl mx-auto">
+                    <div data-section="filters" className="flex flex-col sm:flex-row items-start sm:items-center gap-3 mb-4">
                       <div className="flex items-center gap-2 w-full sm:w-auto">
                         <div className="relative rounded-lg overflow-hidden">
                           <select
@@ -237,7 +237,7 @@ export default function DashboardPage() {
                         <div className="p-6 bg-white rounded-lg border text-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:border-gray-800">No alerts match your filters.</div>
                       ) : (
                         <>
-                        <div className="overflow-x-auto rounded-lg border dark:border-gray-800">
+                        <div data-section="alerts-table" className="overflow-x-auto rounded-lg border dark:border-gray-800">
                           <table className="w-full table-auto">
                             <thead className="bg-gray-50 dark:bg-gray-800/40">
                               <tr>
@@ -269,7 +269,7 @@ export default function DashboardPage() {
                         </div>
 
                         {/* Pagination controls */}
-                        <div className="mt-3 flex items-center justify-between">
+                        <div data-section="pagination" className="mt-3 flex items-center justify-between">
                           <div className="text-sm text-gray-600 dark:text-gray-300">Page <span className="font-medium">{currentPage}</span> of <span className="font-medium">{totalPages}</span></div>
                           <div className="flex items-center gap-2">
                             <button onClick={() => setCurrentPage((p) => Math.max(1, p - 1))} disabled={currentPage === 1} className="px-3 py-1 rounded border bg-white dark:bg-gray-800 disabled:opacity-50">Prev</button>
@@ -286,7 +286,7 @@ export default function DashboardPage() {
               </div>
 
               <div className="sm:col-span-1 flex flex-col gap-4">
-                <div className="p-4 bg-white dark:bg-gray-800/80 rounded-2xl border shadow-sm sticky top-6">
+                <div data-section="ai-insights" className="p-4 bg-white dark:bg-gray-800/80 rounded-2xl border shadow-sm sticky top-6">
                   <h3 className="font-semibold mb-2">AI Insights</h3>
                   <ul className="space-y-2 text-sm text-gray-700 dark:text-gray-300">
                     <li>3 cases flagged with unusual transaction patterns</li>
@@ -294,7 +294,7 @@ export default function DashboardPage() {
                     <li>Copilot suggests reviewing high-value refunds first</li>
                   </ul>
                 </div>
-                <div className="p-4 bg-white dark:bg-gray-800/80 rounded-2xl border shadow-sm sticky top-40">
+                <div data-section="notifications" className="p-4 bg-white dark:bg-gray-800/80 rounded-2xl border shadow-sm sticky top-40">
                   <h3 className="font-semibold mb-2">Notifications</h3>
                   <div className="text-sm text-gray-600 dark:text-gray-300">No new system alerts</div>
                 </div>
