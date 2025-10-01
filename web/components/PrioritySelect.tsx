@@ -115,7 +115,7 @@ export default function PrioritySelect({ value, onChange, className = "" }: Prop
         aria-expanded={open}
         onClick={toggle}
         onKeyDown={onKeyDownButton}
-        className={`w-56 text-[15px] text-left rounded-xl px-3 py-2 pr-10 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-100 shadow-sm border border-gray-100/50 dark:border-gray-700 hover:shadow-md hover:border-slate-200 dark:hover:border-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 dark:focus-visible:ring-blue-600 transition`}
+        className={`w-56 text-sm font-medium control-label text-left rounded-xl px-3 py-2 pr-10 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-100 shadow-sm border border-gray-100/50 dark:border-gray-700 hover:shadow-md hover:border-slate-200 dark:hover:border-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 dark:focus-visible:ring-blue-600 transition tracking-tight`}
       >
         <span className="truncate">{OPTIONS.find((o) => o.value === value)?.label}</span>
         <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-500">
@@ -130,7 +130,7 @@ export default function PrioritySelect({ value, onChange, className = "" }: Prop
           tabIndex={-1}
           aria-activedescendant={OPTIONS[highlight] ? `priority-opt-${OPTIONS[highlight].value}` : undefined}
           onKeyDown={onKeyDownList}
-          className="absolute z-40 mt-2 w-56 max-h-60 overflow-auto rounded-xl bg-white py-1 shadow-lg ring-1 ring-black ring-opacity-5 dark:bg-gray-800 text-[15px]"
+          className="absolute z-40 mt-2 w-56 max-h-60 overflow-auto rounded-xl bg-white py-1 shadow-lg ring-1 ring-black ring-opacity-5 dark:bg-gray-800 text-sm"
         >
           {OPTIONS.map((o, i) => (
             <li
@@ -141,7 +141,7 @@ export default function PrioritySelect({ value, onChange, className = "" }: Prop
               ref={(el) => { void (itemsRef.current[i] = el); }}
               onMouseEnter={() => setHighlight(i)}
               onClick={() => { onChange(o.value); setOpen(false); }}
-              className={`cursor-pointer px-3 py-2 text-left ${i === highlight ? "bg-gray-100 dark:bg-gray-700" : ""} ${value === o.value ? "font-semibold" : ""} hover:bg-gray-100 dark:hover:bg-gray-700`}
+              className={`cursor-pointer px-3 py-2 text-left text-sm font-medium ${i === highlight ? "bg-gray-100 dark:bg-gray-700" : ""} ${value === o.value ? "font-semibold" : ""} hover:bg-gray-100 dark:hover:bg-gray-700 tracking-tight`}
             >
               {o.label}
             </li>

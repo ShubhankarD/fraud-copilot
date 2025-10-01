@@ -4,7 +4,33 @@
 
 :root { color-scheme: light dark; }
 
-body { @apply antialiased bg-gray-50 text-gray-900; }
+/* Import Inter from Google Fonts as a fallback; in production consider preloading locally */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+
+/* Base page styles and typographic scale
+	- Use Inter (fallback to system-ui) as the global sans font
+	- Set body to the requested base: text-sm, normal weight, with comfortable line-height
+*/
+body {
+  @apply antialiased bg-gray-50 text-gray-900 font-sans text-sm leading-6 font-normal;
+}
+
+/* Headings */
+.page-title { @apply text-2xl font-semibold tracking-tight text-gray-900 dark:text-gray-100; }
+.section-title { @apply text-lg font-medium tracking-tight text-gray-900 dark:text-gray-100; }
+
+/* Body, labels (explicit utilities for reusable semantics) */
+.body-text { @apply text-sm font-normal leading-6 text-gray-800 dark:text-gray-100; }
+.secondary-text { @apply text-xs text-gray-500 dark:text-gray-400; }
+
+/* Controls, dropdowns, inputs, table rows, KPI labels
+	- Use text-sm font-medium for controls/table/KPI labels as requested
+*/
+.control-label { @apply text-sm font-medium text-gray-800 dark:text-gray-100 tracking-tight; }
+.kpi-label { @apply text-sm font-medium text-gray-500 dark:text-gray-300 tracking-tight; }
+.kpi-number { @apply text-xl font-semibold text-gray-900 dark:text-gray-100; }
+
+/* Generic small pill and chat bubbles (kept for consistency) */
 .pill { @apply inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium border border-gray-300 bg-white; }
 .chat-bubble-user { @apply self-end bg-blue-600 text-white px-3 py-2 rounded-2xl max-w-[80%]; }
 .chat-bubble-assistant { @apply self-start bg-white text-gray-900 px-3 py-2 rounded-2xl shadow max-w-[80%] border; }

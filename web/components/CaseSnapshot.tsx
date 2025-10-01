@@ -58,8 +58,8 @@ export default function CaseSnapshot({ row }: { row?: CaseRow }) {
 function Stat({ label, value }: { label: string; value: string | number }) {
   return (
     <div className="bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-3 text-center">
-      <p className="text-xs text-gray-500 dark:text-gray-400">{label}</p>
-      <p className="text-lg font-semibold text-gray-900 dark:text-gray-100">{value}</p>
+      <p className="kpi-label">{label}</p>
+      <p className="kpi-number">{value}</p>
     </div>
   );
 }

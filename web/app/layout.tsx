@@ -7,8 +7,8 @@ export const metadata = { title: 'Fraud Analyst Copilot', description: 'macOS de
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      {/* before: className="min-h-screen" */}
-      <body className="h-screen overflow-hidden">{children}</body>
+  {/* ensure global font-sans and base text sizing are applied via globals.css */}
+  <body className="h-screen overflow-hidden">{children}</body>
     </html>
   );
 }

@@ -345,7 +345,7 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
           thinking={thinking}
           latencyMs={latencyMs}
         />
-        <label className="text-sm flex items-center gap-2" htmlFor="compare">
+        <label className="control-label flex items-center gap-2" htmlFor="compare">
           <input
             id="compare"
             type="checkbox"
@@ -403,13 +403,13 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
           onKeyDown={(e) => { if (e.key === 'Enter') send(input); }}
           placeholder={selectedCase ? `Message about ${selectedCase.alert_id || selectedCase.case_id}…` : 'Pick an alert to start…'}
           disabled={!selectedCase}
-          className="flex-1 bg-transparent focus:outline-none text-sm px-2 disabled:opacity-60"
+          className="flex-1 bg-transparent focus:outline-none text-sm font-normal leading-6 px-2 disabled:opacity-60"
         />
         <button
           onClick={() => send(input)}
           disabled={!selectedCase}
           className="rounded-full bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 
-               text-white px-4 py-2 text-sm font-medium shadow-md
+               text-white px-4 py-2 text-sm font-semibold shadow-md
                hover:scale-105 active:scale-95 transform transition disabled:opacity-60"
         >
           Send

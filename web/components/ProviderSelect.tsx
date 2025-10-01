@@ -27,9 +27,9 @@ export default function ProviderSelect({
 
   return (
     <div className="space-y-2">
-      <label className="block text-xs font-semibold">Provider</label>
+      <label className="block control-label">Provider</label>
       <select
-        className="w-full border rounded px-2 py-1"
+        className="w-full border rounded px-2 py-1 text-sm font-medium tracking-tight"
         value={provider}
         onChange={e => handleProviderChange(e.target.value as Provider)}
       >
@@ -39,8 +39,9 @@ export default function ProviderSelect({
       </select>
 
       <label className="block text-xs font-semibold mt-2">Model</label>
+      <label className="block control-label mt-2">Model</label>
       <input
-        className="w-full border rounded px-2 py-1"
+        className="w-full border rounded px-2 py-1 text-sm font-medium tracking-tight"
         placeholder={provider === 'openai' ? 'gpt-4o-mini' : provider === 'ollama' ? 'llama3:8b' : '—'}
         value={model}
         onChange={e => setModel(e.target.value)}
@@ -56,7 +57,7 @@ export default function ProviderSelect({
           onChange={e => setStreaming(e.target.checked)}
           disabled={provider==='heuristic'}
         />
-        <label htmlFor="streaming" className="text-sm">Streaming</label>
+        <label htmlFor="streaming" className="control-label">Streaming</label>
       </div>
     </div>
   );

@@ -178,32 +178,32 @@ export default function DashboardPage() {
                   <button onClick={() => applyCardFilter('assigned')} className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all text-left flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600">
                     <div className="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600 dark:bg-blue-900/30">📥</div>
                     <div>
-                      <div className="text-xs text-gray-500 dark:text-gray-300">Alerts Assigned</div>
-                      <div className="text-2xl font-extrabold mt-1">{totalAssigned}</div>
+                      <div className="kpi-label">Alerts Assigned</div>
+                      <div className="kpi-number mt-1">{totalAssigned}</div>
                     </div>
                   </button>
 
                   <button onClick={() => applyCardFilter('high')} className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all text-left flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600">
                     <div className="w-10 h-10 rounded-lg bg-red-50 flex items-center justify-center text-red-600 dark:bg-red-900/30">🔥</div>
                     <div>
-                      <div className="text-xs text-red-600">High Priority</div>
-                      <div className="text-2xl font-extrabold mt-1 text-red-600">{highPriority}</div>
+                      <div className="kpi-label text-red-600">High Priority</div>
+                      <div className="kpi-number mt-1 text-red-600">{highPriority}</div>
                     </div>
                   </button>
 
                   <button onClick={() => applyCardFilter('pending')} className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all text-left flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600">
                     <div className="w-10 h-10 rounded-lg bg-yellow-50 flex items-center justify-center text-yellow-600 dark:bg-yellow-900/30">⏳</div>
                     <div>
-                      <div className="text-xs text-gray-500 dark:text-gray-300">Pending Actions</div>
-                      <div className="text-2xl font-extrabold mt-1">{pendingActions}</div>
+                      <div className="kpi-label">Pending Actions</div>
+                      <div className="kpi-number mt-1">{pendingActions}</div>
                     </div>
                   </button>
 
                   <button className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all text-left flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600">
                     <div className="w-10 h-10 rounded-lg bg-green-50 flex items-center justify-center text-green-600 dark:bg-green-900/30">✅</div>
                     <div>
-                      <div className="text-xs text-gray-500 dark:text-gray-300">Closed This Week</div>
-                      <div className="text-2xl font-extrabold mt-1">{closedThisWeek}</div>
+                      <div className="kpi-label">Closed This Week</div>
+                      <div className="kpi-number mt-1">{closedThisWeek}</div>
                     </div>
                   </button>
                 </div>
@@ -233,26 +233,26 @@ export default function DashboardPage() {
                           <table className="w-full table-auto">
                             <thead className="bg-gray-50 dark:bg-gray-800/40">
                               <tr>
-                                <th className="text-left px-4 py-3 text-sm">Alert ID</th>
-                                <th className="text-left px-4 py-3 text-sm">Merchent</th>
-                                <th className="text-left px-4 py-3 text-sm">Priority</th>
-                                <th className="text-left px-4 py-3 text-sm">Status</th>
-                                <th className="text-left px-4 py-3 text-sm">Assigned</th>
-                                <th className="px-4 py-3 text-sm"></th>
+                                <th className="text-left px-4 py-3 control-label">Alert ID</th>
+                                <th className="text-left px-4 py-3 control-label">Merchent</th>
+                                <th className="text-left px-4 py-3 control-label">Priority</th>
+                                <th className="text-left px-4 py-3 control-label">Status</th>
+                                <th className="text-left px-4 py-3 control-label">Assigned</th>
+                                <th className="px-4 py-3 control-label"></th>
                               </tr>
                             </thead>
                             <tbody>
                               {paginatedCases.map((c: CaseType) => (
                                 <tr key={c.alert_id} className="border-t border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800">
                                   <td className="px-4 py-4 align-middle">{c.alert_id}</td>
-                                  <td className="px-4 py-4 align-middle text-sm text-gray-600 dark:text-gray-300">{c.customer_name || c.merchant || '—'}</td>
+                                  <td className="px-4 py-4 align-middle body-text text-gray-600 dark:text-gray-300">{c.customer_name || c.merchant || '—'}</td>
                                   <td className="px-4 py-4 align-middle">
-                                    <span className={`${getPriorityColor(c.priority || c.severity)} inline-block px-3 py-1 rounded-full text-sm font-semibold`}>{(c.priority || c.severity || '—').toString()}</span>
+                                    <span className={`${getPriorityColor(c.priority || c.severity)} inline-block px-3 py-1 rounded-full text-sm font-medium`}>{(c.priority || c.severity || '—').toString()}</span>
                                   </td>
-                                  <td className="px-4 py-4 align-middle">{c.status || 'open'}</td>
-                                  <td className="px-4 py-4 align-middle text-sm text-gray-500 dark:text-gray-400">{c.assigned_at ? new Date(c.assigned_at).toLocaleDateString() : '—'}</td>
+                                  <td className="px-4 py-4 align-middle body-text">{c.status || 'open'}</td>
+                                  <td className="px-4 py-4 align-middle control-label">{c.assigned_at ? new Date(c.assigned_at).toLocaleDateString() : '—'}</td>
                                   <td className="px-4 py-4 align-middle text-right">
-                                    <button onClick={() => router.push(`/?alert=${encodeURIComponent(c.alert_id)}`)} className="px-3 py-1 rounded border text-sm bg-gray-50 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-100">Open with Copilot</button>
+                                    <button onClick={() => router.push(`/?alert=${encodeURIComponent(c.alert_id)}`)} className="px-3 py-1 rounded border text-sm font-medium bg-gray-50 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-100">Open with Copilot</button>
                                   </td>
                                 </tr>
                               ))}

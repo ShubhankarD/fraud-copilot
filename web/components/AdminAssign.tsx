@@ -85,7 +85,7 @@ export default function AdminAssign() {
     <div className="grid grid-cols-3 gap-4">
       <div className="col-span-2">
         <div className="mb-2 flex items-center justify-between">
-          <div className="text-sm text-gray-600">Alerts ({cases.length})</div>
+          <div className="body-text text-gray-600">Alerts ({cases.length})</div>
           <div>
             <button className="px-3 py-1 mr-2 border rounded" onClick={() => setSelectedCases(new Set(cases.map((c) => c.alert_id || c.case_id)))}>Select All</button>
             <button className="px-3 py-1 border rounded" onClick={() => setSelectedCases(new Set())}>Clear</button>
@@ -93,16 +93,16 @@ export default function AdminAssign() {
         </div>
 
         <div className="h-[56vh] overflow-auto border rounded bg-white p-2">
-          <table className="w-full text-left text-sm">
+          <table className="w-full text-left">
             <thead>
               <tr className="text-xs text-gray-500">
                 <th></th>
-                <th>Alert ID</th>
-                <th>Case ID</th>
-                <th>Merchant</th>
-                <th>Amount</th>
-                <th>Priority</th>
-                <th>Assigned</th>
+                <th className="control-label">Alert ID</th>
+                <th className="control-label">Case ID</th>
+                <th className="control-label">Merchant</th>
+                <th className="control-label">Amount</th>
+                <th className="control-label">Priority</th>
+                <th className="control-label">Assigned</th>
               </tr>
             </thead>
             <tbody>
