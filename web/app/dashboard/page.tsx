@@ -112,43 +112,47 @@ export default function DashboardPage() {
         <div className="h-[70%] bg-[#f6f6f6]" />
       </div>
       <div className="flex-1 overflow-auto">
-  <header data-section="header" className="flex items-center justify-center px-6 py-3 bg-white text-gray-900 dark:bg-gray-900 dark:text-gray-100">
-          <div className="max-w-7xl w-full relative flex items-center">
-            {/* Left: title */}
-            <div className="flex items-center gap-4">
-              <div className="hidden md:block w-12 h-12 rounded-lg bg-white flex items-center justify-center text-gray-900 dark:text-gray-100">
-                <svg className="w-full h-full" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                  <text x="50" y="50" textAnchor="middle" dominantBaseline="middle" fontWeight="700" fontSize="56" fontFamily="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial" fill="currentColor">FA</text>
-                </svg>
+        <header data-section="header" className="px-6 py-3 bg-white text-gray-900 dark:bg-gray-900 dark:text-gray-100">
+          <div className="max-w-7xl mx-auto relative">
+            {/* Left + Right aligned inside a row so they sit at the container edges */}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <div className="w-10 h-10 rounded-lg bg-white flex items-center justify-center text-gray-900 dark:bg-white/10 dark:text-gray-100">
+                  <svg className="w-full h-full" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <text x="50" y="50" textAnchor="middle" dominantBaseline="middle" fontWeight="700" fontSize="48" fontFamily="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial" fill="currentColor">FA</text>
+                  </svg>
+                </div>
+                <div className="hidden sm:block">
+                  <div className="text-lg font-semibold">Fraud Analyst Copilot</div>
+                  <div className="text-xs opacity-80">Analyst Workspace</div>
+                </div>
               </div>
-              <div>
-                <div className="text-lg font-semibold">Fraud Analyst Copilot</div>
-                <div className="text-xs opacity-80">Analyst Workspace</div>
-              </div>
-            </div>
 
-            {/* Center: search - absolutely centered to stay centered regardless of left/right widths */}
-            <div className="absolute left-1/2 transform -translate-x-1/2 w-full max-w-2xl px-4">
-              <div className="relative">
-                <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search alerts, account, or merchent..." className="w-full rounded-full px-4 py-3 bg-white text-gray-900 placeholder-gray-500 shadow-md focus:outline-none dark:bg-gray-800 dark:text-gray-100 dark:placeholder-gray-400" />
-              </div>
-            </div>
-
-            {/* Right: user/menu */}
-            <div className="ml-auto flex items-center gap-4">
-              {currentUser && Array.isArray(currentUser.roles) && currentUser.roles.includes('admin') && (
-                <button onClick={() => { router.push('/admin'); }} className="hidden sm:inline-block px-3 py-1 rounded bg-white text-gray-900 dark:bg-white/10 dark:text-gray-100">Admin</button>
-              )}
-
-              <div className="relative">
-                <button aria-label="User menu" onClick={() => setShowUserMenu((s) => !s)} className="w-10 h-10 rounded-full bg-white text-gray-900 flex items-center justify-center font-medium dark:bg-white/10 dark:text-gray-100">U</button>
-                {showUserMenu && (
-                  <div className="absolute right-0 mt-2 w-40 bg-white dark:bg-gray-800 rounded-md shadow-lg ring-1 ring-black ring-opacity-5 z-20">
-                    <button onClick={() => { toggleDarkMode(); setShowUserMenu(false); }} className="w-full text-left px-3 py-2 text-sm text-gray-700 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700">Theme</button>
-                    <button onClick={() => { setShowUserMenu(false); doLogout(); }} className="w-full text-left px-3 py-2 text-sm text-red-600 hover:bg-gray-100 dark:hover:bg-gray-700">Sign out</button>
-                  </div>
+              <div className="flex items-center gap-4">
+                {currentUser && Array.isArray(currentUser.roles) && currentUser.roles.includes('admin') && (
+                  <button onClick={() => { router.push('/admin'); }} className="hidden sm:inline-block px-3 py-1 rounded bg-white text-gray-900 dark:bg-white/10 dark:text-gray-100">Admin</button>
                 )}
+
+                <div className="relative">
+                  <button aria-label="User menu" onClick={() => setShowUserMenu((s) => !s)} className="w-10 h-10 rounded-full bg-white text-gray-900 flex items-center justify-center font-medium dark:bg-white/10 dark:text-gray-100">U</button>
+                  {showUserMenu && (
+                    <div className="absolute right-0 mt-2 w-40 bg-white dark:bg-gray-800 rounded-md shadow-lg ring-1 ring-black ring-opacity-5 z-20">
+                      <button onClick={() => { toggleDarkMode(); setShowUserMenu(false); }} className="w-full text-left px-3 py-2 text-sm text-gray-700 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700">Theme</button>
+                      <button onClick={() => { setShowUserMenu(false); doLogout(); }} className="w-full text-left px-3 py-2 text-sm text-red-600 hover:bg-gray-100 dark:hover:bg-gray-700">Sign out</button>
+                    </div>
+                  )}
+                </div>
               </div>
+            </div>
+
+            {/* Absolutely centered search placed within the same max-width container so it aligns with page content center */}
+            <div className="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 w-full max-w-2xl px-4">
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search alerts, account, or merchant..."
+                className="w-full rounded-full px-4 py-3 bg-white text-gray-900 placeholder-gray-500 shadow-md focus:outline-none dark:bg-gray-800 dark:text-gray-100 dark:placeholder-gray-400"
+              />
             </div>
           </div>
         </header>
