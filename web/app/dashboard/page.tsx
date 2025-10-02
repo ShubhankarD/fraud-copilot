@@ -400,7 +400,7 @@ export default function DashboardPage() {
                       ) : (
                         <>
                         {/* Table card wrapper (only around the table, preserves surrounding layout) */}
-                        <div data-section="alerts-table" className="rounded-2xl border border-gray-100/70 bg-transparent shadow-sm dark:border-gray-800 dark:bg-transparent p-2 md:p-3">
+                        <div data-section="alerts-table" className="rounded-2xl border border-gray-100/70 bg-[#e2e7f5] shadow-sm dark:border-gray-800 dark:bg-gray-900 p-2 md:p-3">
                           {/* Desktop/tablet view: visible from md+ */}
                           <div className="hidden md:block w-full overflow-x-auto">
                             <table className="w-full table-auto border-separate border-spacing-y-4">
