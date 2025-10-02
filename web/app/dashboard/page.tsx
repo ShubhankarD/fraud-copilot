@@ -269,10 +269,8 @@ export default function DashboardPage() {
   const getPriorityColor = (p?: string) => {
     const val = (p || "").toString().toLowerCase();
     // return small pill classes (text-xs, px-2.5 py-1)
-    if (val === "high") return "inline-block rounded-full px-2.5 py-1 text-xs font-medium bg-rose-100 text-rose-800 dark:bg-rose-900/30";
-    if (val === "medium") return "inline-block rounded-full px-2.5 py-1 text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/30";
-    if (val === "low") return "inline-block rounded-full px-2.5 py-1 text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30";
-    return "inline-block rounded-full px-2.5 py-1 text-xs font-medium bg-gray-100 text-gray-700 dark:bg-gray-800/40";
+    // Return a neutral text-only pill (no background) to avoid gray blocks
+    return "inline-block rounded-full px-2.5 py-1 text-xs font-medium text-gray-700 dark:text-gray-200";
   };
 
   const getSLAColor = (h?: number) => {
@@ -281,6 +279,12 @@ export default function DashboardPage() {
     if (h <= 24) return "inline-block rounded-full px-2 py-0.5 text-xs font-medium bg-rose-100 text-rose-800 dark:bg-rose-900/30";
     if (h <= 48) return "inline-block rounded-full px-2 py-0.5 text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/30";
     return "inline-block rounded-full px-2 py-0.5 text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30";
+  };
+
+  const toProperCase = (s?: string) => {
+    if (!s) return '';
+    const t = s.toString().replace(/[_-]+/g, ' ').toLowerCase();
+    return t.replace(/\b\w/g, (ch) => ch.toUpperCase());
   };
 
   return (
@@ -514,14 +518,14 @@ export default function DashboardPage() {
                                     aria-label={`Open alert ${c.alert_id} in Copilot`}
                                     onClick={() => openAlert(c.alert_id)}
                                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openAlert(c.alert_id); } }}
-                                    className={`cursor-pointer select-none bg-white dark:bg-gray-900 rounded-xl shadow-sm ring-1 ring-gray-100/70 dark:ring-gray-800 transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 hover:ring-gray-200 dark:hover:ring-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500`}
+                                    className={`cursor-pointer select-none bg-white dark:bg-gray-900 rounded-full shadow-sm ring-1 ring-gray-100/70 dark:ring-gray-800 transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 hover:ring-gray-200 dark:hover:ring-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 filter hover:brightness-105 dark:hover:brightness-110`}
                                   >
                                     <td className="px-4 py-3 align-middle text-sm text-left text-gray-700 dark:text-gray-300 font-mono">{c.alert_id}</td>
-                                    <td className="px-4 py-3 align-middle text-sm font-medium text-left text-gray-700 dark:text-gray-300">{c.customer_name || c.merchant || '—'}</td>
+                                    <td className="px-4 py-3 align-middle text-sm font-medium text-left text-gray-700 dark:text-gray-300">{toProperCase(c.customer_name || c.merchant) || '—'}</td>
                                     <td className="px-4 py-3 align-middle text-sm text-left">
-                                      <span className={getPriorityColor(c.priority || c.severity)}>{(c.priority || c.severity || '—').toString()}</span>
+                                      <span className={getPriorityColor(c.priority || c.severity)}>{(c.priority || c.severity) ? toProperCase(c.priority || c.severity) : '—'}</span>
                                     </td>
-                                    <td className="px-4 py-3 align-middle text-sm text-left text-gray-700 dark:text-gray-300">{c.status || 'open'}</td>
+                                    <td className="px-4 py-3 align-middle text-sm text-left text-gray-700 dark:text-gray-300">{toProperCase(c.status) || 'Open'}</td>
                                     <td className="px-4 py-3 align-middle text-sm text-left text-gray-700 dark:text-gray-300">
                                       <span className={getSLAColor(c.sla_target_hours)}>{c.sla_target_hours != null ? c.sla_target_hours : '—'}</span>
                                     </td>
@@ -551,11 +555,11 @@ export default function DashboardPage() {
                                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openAlert(c.alert_id); } }}
                                 tabIndex={0}
                                 aria-label={`Open alert ${c.alert_id} in Copilot`}
-                                className="p-3 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-lg shadow-sm cursor-pointer transition-colors hover:bg-gray-50 dark:hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                                className="p-3 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-full shadow-sm cursor-pointer transition-all filter hover:brightness-105 dark:hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                               >
                                 <div className="flex items-start gap-3">
                                   <div className="flex-1">
-                                    <div className="text-sm font-semibold text-gray-800 dark:text-gray-100 text-left">{c.customer_name || c.merchant || '—'}</div>
+                                    <div className="text-sm font-semibold text-gray-800 dark:text-gray-100 text-left">{toProperCase(c.customer_name || c.merchant) || '—'}</div>
                                     <div className="mt-1 text-xs text-gray-600 dark:text-gray-300 text-left">Alert: <span className="font-mono text-xs text-gray-700 dark:text-gray-200">{c.alert_id}</span></div>
                                   </div>
                                   <div className="flex-shrink-0">
@@ -570,14 +574,14 @@ export default function DashboardPage() {
                                     </button>
                                   </div>
                                 </div>
-                                <div className="mt-3 flex items-center gap-4">
-                                  <div className="text-sm text-gray-700 dark:text-gray-300 text-left">{c.status || 'open'}</div>
+                                  <div className="mt-3 flex items-center gap-4">
+                                  <div className="text-sm text-gray-700 dark:text-gray-300 text-left">{toProperCase(c.status) || 'Open'}</div>
                                   <div>
                                     <span className={getSLAColor(c.sla_target_hours)}>{c.sla_target_hours != null ? `${c.sla_target_hours}h` : 'SLA —'}</span>
                                   </div>
                                 </div>
                                 <div className="mt-2"> 
-                                  <span className={getPriorityColor(c.priority || c.severity)}>{(c.priority || c.severity || '—').toString()}</span>
+                                  <span className={getPriorityColor(c.priority || c.severity)}>{(c.priority || c.severity) ? toProperCase(c.priority || c.severity) : '—'}</span>
                                 </div>
                               </div>
                             ))}
