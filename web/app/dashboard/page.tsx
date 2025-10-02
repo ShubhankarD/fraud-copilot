@@ -407,146 +407,108 @@ export default function DashboardPage() {
                         <div data-section="alerts-table" className="w-full overflow-hidden rounded-xl">
                           {/* Desktop/tablet view: visible from md+ */}
                           <div className="hidden md:block w-full overflow-x-auto">
-                            <table className="w-full table-auto border-collapse">
-                              <thead className="sticky top-0 bg-transparent dark:bg-transparent">
-                                <tr>
-                                  <th
-                                    role="button"
+                            <div role="table" className="w-full">
+                              {/* header row (grid) */}
+                              <div role="rowgroup" className="sticky top-0 z-10 bg-transparent">
+                                <div role="row" className="grid grid-cols-[10rem_1fr_7rem_7rem_5rem_3.5rem] gap-4 items-center px-4 py-2 text-sm font-medium text-gray-600 dark:text-gray-300">
+                                  <div
+                                    role="columnheader"
                                     tabIndex={0}
                                     onClick={() => toggleSort('id')}
                                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSort('id'); } }}
-                                    className="text-left px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-300 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                                     aria-sort={getSortIndex('id') >= 0 ? (getSortDir('id') === 'asc' ? 'ascending' : 'descending') : 'none'}
+                                    className="cursor-pointer flex items-center justify-between"
                                   >
-                                    <div className="w-full h-full text-left px-1 py-1 flex items-center justify-between gap-2">
-                                      <span className="ml-1">Alert ID</span>
-                                      {getSortIndex('id') >= 0 ? (
-                                        getSortDir('id') === 'asc' ? (
-                                          <ChevronUp className={`w-4 h-4 text-gray-700 dark:text-gray-100 ${getSortIndex('id') === 0 ? 'opacity-100' : 'opacity-50'}`} aria-hidden />
-                                        ) : (
-                                          <ChevronDown className={`w-4 h-4 text-gray-700 dark:text-gray-100 ${getSortIndex('id') === 0 ? 'opacity-100' : 'opacity-50'}`} aria-hidden />
-                                        )
-                                      ) : null}
-                                      <span className="sr-only">Toggle sort</span>
-                                    </div>
-                                  </th>
-                                  <th
-                                    role="button"
+                                    <span className="ml-1">Alert ID</span>
+                                    {getSortIndex('id') >= 0 ? (getSortDir('id') === 'asc' ? <ChevronUp className="w-4 h-4 text-gray-700 dark:text-gray-100" /> : <ChevronDown className="w-4 h-4 text-gray-700 dark:text-gray-100" />) : null}
+                                  </div>
+
+                                  <div
+                                    role="columnheader"
                                     tabIndex={0}
                                     onClick={() => toggleSort('merchant')}
                                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSort('merchant'); } }}
-                                    className="text-left px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-300 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                                     aria-sort={getSortIndex('merchant') >= 0 ? (getSortDir('merchant') === 'asc' ? 'ascending' : 'descending') : 'none'}
+                                    className="cursor-pointer"
                                   >
-                                    <div className="w-full h-full text-left px-1 py-1 flex items-center justify-between gap-2">
-                                      <span className="ml-1">Merchant</span>
-                                      {getSortIndex('merchant') >= 0 ? (
-                                        getSortDir('merchant') === 'asc' ? (
-                                          <ChevronUp className={`w-4 h-4 text-gray-700 dark:text-gray-100 ${getSortIndex('merchant') === 0 ? 'opacity-100' : 'opacity-50'}`} aria-hidden />
-                                        ) : (
-                                          <ChevronDown className={`w-4 h-4 text-gray-700 dark:text-gray-100 ${getSortIndex('merchant') === 0 ? 'opacity-100' : 'opacity-50'}`} aria-hidden />
-                                        )
-                                      ) : null}
-                                      <span className="sr-only">Toggle sort</span>
-                                    </div>
-                                  </th>
-                                  <th
-                                    role="button"
+                                    Merchant
+                                  </div>
+
+                                  <div
+                                    role="columnheader"
                                     tabIndex={0}
                                     onClick={() => toggleSort('priority')}
                                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSort('priority'); } }}
-                                    className="text-left px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-300 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                                     aria-sort={getSortIndex('priority') >= 0 ? (getSortDir('priority') === 'asc' ? 'ascending' : 'descending') : 'none'}
+                                    className="cursor-pointer"
                                   >
-                                    <div className="w-full h-full text-left px-1 py-1 flex items-center justify-between gap-2">
-                                      <span className="ml-1">Priority</span>
-                                      {getSortIndex('priority') >= 0 ? (
-                                        getSortDir('priority') === 'asc' ? (
-                                          <ChevronUp className={`w-4 h-4 text-gray-700 dark:text-gray-100 ${getSortIndex('priority') === 0 ? 'opacity-100' : 'opacity-50'}`} aria-hidden />
-                                        ) : (
-                                          <ChevronDown className={`w-4 h-4 text-gray-700 dark:text-gray-100 ${getSortIndex('priority') === 0 ? 'opacity-100' : 'opacity-50'}`} aria-hidden />
-                                        )
-                                      ) : null}
-                                      <span className="sr-only">Toggle sort</span>
-                                    </div>
-                                  </th>
-                                  <th
-                                    role="button"
+                                    Priority
+                                  </div>
+
+                                  <div
+                                    role="columnheader"
                                     tabIndex={0}
                                     onClick={() => toggleSort('status')}
                                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSort('status'); } }}
-                                    className="text-left px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-300 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                                     aria-sort={getSortIndex('status') >= 0 ? (getSortDir('status') === 'asc' ? 'ascending' : 'descending') : 'none'}
+                                    className="cursor-pointer"
                                   >
-                                    <div className="w-full h-full text-left px-1 py-1 flex items-center justify-between gap-2">
-                                      <span className="ml-1">Status</span>
-                                      {getSortIndex('status') >= 0 ? (
-                                        getSortDir('status') === 'asc' ? (
-                                          <ChevronUp className={`w-4 h-4 text-gray-700 dark:text-gray-100 ${getSortIndex('status') === 0 ? 'opacity-100' : 'opacity-50'}`} aria-hidden />
-                                        ) : (
-                                          <ChevronDown className={`w-4 h-4 text-gray-700 dark:text-gray-100 ${getSortIndex('status') === 0 ? 'opacity-100' : 'opacity-50'}`} aria-hidden />
-                                        )
-                                      ) : null}
-                                      <span className="sr-only">Toggle sort</span>
-                                    </div>
-                                  </th>
-                                  <th
-                                    role="button"
+                                    Status
+                                  </div>
+
+                                  <div
+                                    role="columnheader"
                                     tabIndex={0}
                                     onClick={() => toggleSort('sla')}
                                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSort('sla'); } }}
-                                    className="text-left px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-300 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                                     aria-sort={getSortIndex('sla') >= 0 ? (getSortDir('sla') === 'asc' ? 'ascending' : 'descending') : 'none'}
+                                    className="cursor-pointer"
                                   >
-                                    <div className="w-full h-full text-left px-1 py-1 flex items-center justify-between gap-2">
-                                      <span className="ml-1">SLA (hrs)</span>
-                                      {getSortIndex('sla') >= 0 ? (
-                                        getSortDir('sla') === 'asc' ? (
-                                          <ChevronUp className={`w-4 h-4 text-gray-700 dark:text-gray-100 ${getSortIndex('sla') === 0 ? 'opacity-100' : 'opacity-50'}`} aria-hidden />
-                                        ) : (
-                                          <ChevronDown className={`w-4 h-4 text-gray-700 dark:text-gray-100 ${getSortIndex('sla') === 0 ? 'opacity-100' : 'opacity-50'}`} aria-hidden />
-                                        )
-                                      ) : null}
-                                      <span className="sr-only">Toggle sort</span>
+                                    SLA (hrs)
+                                  </div>
+
+                                  <div className="text-left">Copilot</div>
+                                </div>
+                              </div>
+
+                              {/* body: card-like rows that use the same grid template */}
+                              <div role="rowgroup" className="mt-4">
+                                {paginatedCases.map((c: CaseType) => (
+                                  <div role="row" key={c.alert_id} className="mb-4">
+                                    <div
+                                      tabIndex={0}
+                                      role="button"
+                                      onClick={() => openAlert(c.alert_id)}
+                                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openAlert(c.alert_id); } }}
+                                      className="p-4 bg-white dark:bg-gray-900 rounded-xl shadow-sm cursor-pointer transition hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                                    >
+                                      <div className="grid grid-cols-[10rem_1fr_7rem_7rem_5rem_3.5rem] gap-4 items-center">
+                                        <div className="font-mono text-sm text-gray-700 dark:text-gray-300">{c.alert_id}</div>
+                                        <div className="text-sm font-medium text-gray-700 dark:text-gray-300">{toProperCase(c.customer_name || c.merchant) || '—'}</div>
+                                        <div className="text-sm">
+                                          <span className={getPriorityColor(c.priority || c.severity)}>{(c.priority || c.severity) ? toProperCase(c.priority || c.severity) : '—'}</span>
+                                        </div>
+                                        <div className="text-sm text-gray-700 dark:text-gray-300">{toProperCase(c.status) || 'Open'}</div>
+                                        <div className="text-sm">
+                                          <span className={getSLAColor(c.sla_target_hours)}>{c.sla_target_hours != null ? c.sla_target_hours : '—'}</span>
+                                        </div>
+                                        <div className="flex justify-center">
+                                          <button
+                                            type="button"
+                                            onClick={(e) => { e.stopPropagation(); openAlert(c.alert_id); }}
+                                            title="Open in Copilot"
+                                            aria-label="Open in Copilot"
+                                            className="inline-flex items-center justify-center h-9 w-9 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                                          >
+                                            <ArrowUpRight className="w-4 h-4 text-gray-700 dark:text-gray-100" />
+                                          </button>
+                                        </div>
+                                      </div>
                                     </div>
-                                  </th>
-                                  <th className="px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-300 text-left w-28">Copilot</th>
-                                </tr>
-                              </thead>
-                              <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                                {paginatedCases.map((c: CaseType, idx) => (
-                                  <tr
-                                    key={c.alert_id}
-                                    tabIndex={0}
-                                    aria-label={`Open alert ${c.alert_id} in Copilot`}
-                                    onClick={() => openAlert(c.alert_id)}
-                                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openAlert(c.alert_id); } }}
-                                    className={`cursor-pointer select-none bg-white dark:bg-gray-900 transition-all duration-150 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 filter hover:brightness-105 dark:hover:brightness-110`}
-                                  >
-                                    <td className="px-4 py-4 align-middle text-sm text-left text-gray-700 dark:text-gray-300 font-mono">{c.alert_id}</td>
-                                    <td className="px-4 py-4 align-middle text-sm font-medium text-left text-gray-700 dark:text-gray-300">{toProperCase(c.customer_name || c.merchant) || '—'}</td>
-                                    <td className="px-4 py-4 align-middle text-sm text-left">
-                                      <span className={getPriorityColor(c.priority || c.severity)}>{(c.priority || c.severity) ? toProperCase(c.priority || c.severity) : '—'}</span>
-                                    </td>
-                                    <td className="px-4 py-4 align-middle text-sm text-left text-gray-700 dark:text-gray-300">{toProperCase(c.status) || 'Open'}</td>
-                                    <td className="px-4 py-4 align-middle text-sm text-left text-gray-700 dark:text-gray-300">
-                                      <span className={getSLAColor(c.sla_target_hours)}>{c.sla_target_hours != null ? c.sla_target_hours : '—'}</span>
-                                    </td>
-                                    <td className="px-4 py-4 align-middle text-left">
-                                      <button
-                                        type="button"
-                                        onClick={(e) => { e.stopPropagation(); openAlert(c.alert_id); }}
-                                        title="Open in Copilot"
-                                        aria-label="Open in Copilot"
-                                        className="inline-flex items-center justify-center h-9 w-9 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-                                      >
-                                        <ArrowUpRight className="w-4 h-4 text-gray-700 dark:text-gray-100" />
-                                      </button>
-                                    </td>
-                                  </tr>
+                                  </div>
                                 ))}
-                              </tbody>
-                            </table>
+                              </div>
+                            </div>
                           </div>
 
                           {/* Mobile view: stacked cards for small screens */}
