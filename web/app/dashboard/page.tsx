@@ -250,6 +250,17 @@ export default function DashboardPage() {
     });
   }
 
+  // Small helper to render sort icon area for a column. Inactive columns show faint up/down chevrons;
+  // the active column shows a single chevron indicating direction.
+  const SortIcon = ({ k }: { k: SortKey }) => {
+    const idx = getSortIndex(k);
+    const dir = getSortDir(k);
+    if (idx >= 0) {
+      return dir === 'asc' ? <ChevronUp className="w-4 h-4 text-gray-700 dark:text-gray-100" /> : <ChevronDown className="w-4 h-4 text-gray-700 dark:text-gray-100" />;
+    }
+    return null;
+  };
+
   // Reset to first page when sort changes
   useEffect(() => { setCurrentPage(1); }, [sortStack]);
 
@@ -420,7 +431,7 @@ export default function DashboardPage() {
                                     className="cursor-pointer flex items-center justify-between"
                                   >
                                     <span className="ml-1">Alert ID</span>
-                                    {getSortIndex('id') >= 0 ? (getSortDir('id') === 'asc' ? <ChevronUp className="w-4 h-4 text-gray-700 dark:text-gray-100" /> : <ChevronDown className="w-4 h-4 text-gray-700 dark:text-gray-100" />) : null}
+                                    <div className="ml-2"><SortIcon k={'id'} /></div>
                                   </div>
 
                                   <div
@@ -429,9 +440,10 @@ export default function DashboardPage() {
                                     onClick={() => toggleSort('merchant')}
                                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSort('merchant'); } }}
                                     aria-sort={getSortIndex('merchant') >= 0 ? (getSortDir('merchant') === 'asc' ? 'ascending' : 'descending') : 'none'}
-                                    className="cursor-pointer"
+                                    className="cursor-pointer flex items-center justify-between"
                                   >
-                                    Merchant
+                                    <span className="">Merchant</span>
+                                    <div className="ml-2"><SortIcon k={'merchant'} /></div>
                                   </div>
 
                                   <div
@@ -440,9 +452,10 @@ export default function DashboardPage() {
                                     onClick={() => toggleSort('priority')}
                                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSort('priority'); } }}
                                     aria-sort={getSortIndex('priority') >= 0 ? (getSortDir('priority') === 'asc' ? 'ascending' : 'descending') : 'none'}
-                                    className="cursor-pointer"
+                                    className="cursor-pointer flex items-center justify-between"
                                   >
-                                    Priority
+                                    <span className="">Priority</span>
+                                    <div className="ml-2"><SortIcon k={'priority'} /></div>
                                   </div>
 
                                   <div
@@ -451,9 +464,10 @@ export default function DashboardPage() {
                                     onClick={() => toggleSort('status')}
                                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSort('status'); } }}
                                     aria-sort={getSortIndex('status') >= 0 ? (getSortDir('status') === 'asc' ? 'ascending' : 'descending') : 'none'}
-                                    className="cursor-pointer"
+                                    className="cursor-pointer flex items-center justify-between"
                                   >
-                                    Status
+                                    <span className="">Status</span>
+                                    <div className="ml-2"><SortIcon k={'status'} /></div>
                                   </div>
 
                                   <div
@@ -462,9 +476,10 @@ export default function DashboardPage() {
                                     onClick={() => toggleSort('sla')}
                                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSort('sla'); } }}
                                     aria-sort={getSortIndex('sla') >= 0 ? (getSortDir('sla') === 'asc' ? 'ascending' : 'descending') : 'none'}
-                                    className="cursor-pointer"
+                                    className="cursor-pointer flex items-center justify-between"
                                   >
-                                    SLA (hrs)
+                                    <span className="">SLA (hrs)</span>
+                                    <div className="ml-2"><SortIcon k={'sla'} /></div>
                                   </div>
 
                                   <div className="text-center">Copilot</div>
@@ -574,7 +589,7 @@ export default function DashboardPage() {
                                       key={i}
                                       onClick={() => setCurrentPage(page)}
                                       aria-current={isActive ? 'page' : undefined}
-                                      className={`px-3 py-1 rounded-md text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${isActive ? 'bg-blue-600 text-white dark:bg-blue-500' : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200'} border`}
+                                      className={`px-3 py-1 rounded-md text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${isActive ? 'bg-[#09214f] text-white dark:bg-[#09214f]' : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200'} border`}
                                     >
                                       {page}
                                     </button>
