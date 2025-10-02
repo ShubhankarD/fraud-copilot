@@ -5,13 +5,22 @@ type User = { id: number; email: string; roles?: string[] } | null;
 
 export interface HeaderBarProps {
   currentUser: User;
+  /** Current value for the centered search input */
   searchValue: string;
+  /** Called when search input changes */
   onSearchChange: (v: string) => void;
+  /** Click handler for logo/home button */
   onLogoClick?: () => void;
+  /** Click handler for Admin button (shown only if user has admin role) */
   onAdminClick?: () => void;
+  /** Toggle dark mode */
   onToggleDarkMode: () => void;
+  /** Logout handler */
   onLogout: () => Promise<void> | void;
+  /** Extra class names */
   className?: string;
+  /** Whether to display the centered search bar (default true) */
+  showSearch?: boolean;
 }
 
 /**
@@ -26,6 +35,7 @@ export default function HeaderBar({
   onToggleDarkMode,
   onLogout,
   className = "",
+  showSearch = true,
 }: HeaderBarProps) {
   const [showUserMenu, setShowUserMenu] = React.useState(false);
   const isAdmin = !!(currentUser && Array.isArray(currentUser.roles) && currentUser.roles.includes("admin"));
@@ -58,6 +68,7 @@ export default function HeaderBar({
                 Admin
               </button>
             )}
+            {/* Dashboard navigation removed as per latest requirement */}
 
             <div className="relative">
               <button
@@ -91,29 +102,30 @@ export default function HeaderBar({
           </div>
         </div>
 
-        {/* Centered search */}
-        <div className="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 w-full px-4 pointer-events-none">
-          <div className="mx-auto w-full max-w-3xl">
-            <div className="relative">
-              <span className="pointer-events-none absolute left-3 inset-y-0 flex items-center text-gray-400 dark:text-gray-400">
-                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-                  <circle cx="11" cy="11" r="7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                  <line x1="21" y1="21" x2="16.65" y2="16.65" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </span>
-              <input
-                value={searchValue}
-                onChange={(e) => onSearchChange(e.target.value)}
-                placeholder="Search Workspace"
-                className={
-                  "w-full rounded-full pl-10 pr-4 py-3 bg-white text-gray-900 placeholder-gray-500 shadow-sm border border-gray-300 hover:border-gray-400 " +
-                  "focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-colors duration-150 pointer-events-auto " +
-                  "dark:bg-gray-800 dark:text-gray-100 dark:placeholder-gray-400 dark:border-gray-700 focus:dark:border-blue-500"
-                }
-              />
+        {showSearch && (
+          <div className="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 w-full px-4 pointer-events-none">
+            <div className="mx-auto w-full max-w-3xl">
+              <div className="relative">
+                <span className="pointer-events-none absolute left-3 inset-y-0 flex items-center text-gray-400 dark:text-gray-400">
+                  <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="11" cy="11" r="7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    <line x1="21" y1="21" x2="16.65" y2="16.65" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </span>
+                <input
+                  value={searchValue}
+                  onChange={(e) => onSearchChange(e.target.value)}
+                  placeholder="Search Workspace"
+                  className={
+                    "w-full rounded-full pl-10 pr-4 py-3 bg-white text-gray-900 placeholder-gray-500 shadow-sm border border-gray-300 hover:border-gray-400 " +
+                    "focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-colors duration-150 pointer-events-auto " +
+                    "dark:bg-gray-800 dark:text-gray-100 dark:placeholder-gray-400 dark:border-gray-700 focus:dark:border-blue-500"
+                  }
+                />
+              </div>
             </div>
           </div>
-        </div>
+        )}
       </div>
     </header>
   );

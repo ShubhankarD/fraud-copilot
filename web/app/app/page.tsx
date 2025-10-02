@@ -5,6 +5,7 @@ import ProportionalSplit from '../../components/ProportionalSplit';
 import Sidebar from '../../components/Sidebar';
 import CaseSnapshot from '../../components/CaseSnapshot';
 import ChatWindow, { ChatWindowHandle } from '../../components/ChatWindow';
+import HeaderBar from '../../components/HeaderBar';
 import { CaseRow, Provider, Task, Message } from '../../lib/types';
 import { useRequireAuth } from '@/lib/useRequireAuth';
 import { logout as apiLogout, me as apiMe } from '@/lib/auth';
@@ -111,22 +112,19 @@ function AppShell() {
 
   const doLogout = async () => { await apiLogout(); window.location.href = '/login'; };
 
+  const [headerSearch, setHeaderSearch] = useState("");
   return (
     <div className="h-screen flex flex-col bg-gradient-to-tr from-gray-50 via-gray-100 to-gray-200 text-gray-900 dark:bg-gray-900 dark:text-gray-100">
-      <header className="flex items-center justify-between px-4 py-2 border-b bg-white dark:bg-gray-800 dark:border-gray-700 shadow-sm">
-        <h1 className="text-xl font-bold bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 bg-clip-text text-transparent">Fraud Analyst Copilot</h1>
-        <div className="flex items-center gap-2">
-          {currentUser && Array.isArray(currentUser.roles) && currentUser.roles.includes('admin') && (
-            <button onClick={() => { window.location.href = '/admin'; }} className="px-3 py-1.5 text-sm rounded border bg-white text-gray-700 hover:bg-gray-100 dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600 dark:hover:bg-gray-600">Admin</button>
-          )}
-          {currentUser && (
-            <button onClick={() => { window.location.href = '/dashboard'; }} className="px-3 py-1.5 text-sm rounded border bg-white text-gray-700 hover:bg-gray-100 dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600 dark:hover:bg-gray-600">Dashboard</button>
-          )}
-          <div className="text-sm text-gray-600 mr-2">Assigned alerts: {cases.length}</div>
-          <button onClick={toggleDarkMode} className="px-3 py-1.5 text-sm rounded border bg-white text-gray-700 hover:bg-gray-100 dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600 dark:hover:bg-gray-600">Toggle Dark Mode</button>
-          <button onClick={doLogout} className="px-3 py-1.5 text-sm rounded border bg-white text-gray-700 hover:bg-gray-100 dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600 dark:hover:bg-gray-600">Logout</button>
-        </div>
-      </header>
+      <HeaderBar
+        currentUser={currentUser}
+        searchValue={headerSearch}
+        onSearchChange={setHeaderSearch}
+        onLogoClick={() => window.location.href = '/'}
+        onAdminClick={() => window.location.href = '/admin'}
+        onToggleDarkMode={toggleDarkMode}
+        onLogout={doLogout}
+        showSearch={false}
+      />
 
       <div className="flex-1 min-h-0 p-4 pb-0 overflow-hidden">
         {/* KPI row (top of page) */}

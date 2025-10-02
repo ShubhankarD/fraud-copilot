@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import { useRouter } from "next/navigation";
 import { me as apiMe, logout as apiLogout } from "@/lib/auth";
 import HeaderBar from "../../components/HeaderBar";
+import PageLayout from "../../components/PageLayout";
 
 type CaseType = {
   alert_id: string;
@@ -339,13 +340,8 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="h-screen flex flex-col relative text-gray-900 dark:text-gray-100">
-      {/* Background split: 20% blue top, 80% gray bottom */}
-      <div className="absolute inset-0 -z-10">
-        <div className="h-[30%] bg-[#09214f]" />
-        <div className="h-[70%] bg-[#f6f6f6]" />
-      </div>
-      <div className="flex-1 overflow-auto">
+    <PageLayout
+      header={
         <HeaderBar
           currentUser={currentUser}
           searchValue={search}
@@ -355,8 +351,10 @@ export default function DashboardPage() {
           onToggleDarkMode={toggleDarkMode}
           onLogout={doLogout}
         />
-
-  <main className="p-10 mt-6 sm:mt-8 md:mt-12">
+      }
+      backgroundVariant="blue-split"
+    >
+      <main className="p-10 mt-6 sm:mt-8 md:mt-12">
           <div className="max-w-7xl mx-auto">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 items-start">
               <div className="sm:col-span-2 flex flex-col gap-6">
@@ -635,7 +633,6 @@ export default function DashboardPage() {
             </div>
           </div>
         </main>
-      </div>
-    </div>
+    </PageLayout>
   );
 }
