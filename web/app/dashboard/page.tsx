@@ -116,15 +116,44 @@ export default function DashboardPage() {
 
   const totalAssigned = cases.length;
   const highPriority = cases.filter((c) => (c.priority || c.severity || "").toString().toLowerCase() === "high").length;
-  const pendingActions = cases.filter((c) => (c.status || "").toString().toLowerCase().includes("pending") || (c.status || "").toString().toLowerCase().includes("review")).length;
-  const closedThisWeek = cases.filter((c) => (c.status || "").toString().toLowerCase() === "closed").length;
+
+  // Normalize backend status strings to our canonical values used by the UI/select component.
+  // This allows statusFilter to match values like 'Pending Review', 'pending-review', 'in_review', etc.
+  const normalizeStatus = (s?: string): 'open' | 'pending_review' | 'closed' | 'unknown' => {
+    const raw = (s || '').toString().toLowerCase().trim();
+    if (!raw) return 'unknown';
+    if (raw.includes('closed') || raw.includes('resolved') || raw.includes('complete')) return 'closed';
+    if (raw.includes('pending') || raw.includes('review') || raw.includes('in_review') || raw.includes('under review') || raw.includes('under_review')) return 'pending_review';
+    if (raw.includes('open') || raw.includes('new') || raw.includes('active')) return 'open';
+    return 'unknown';
+  };
+
+  // Normalize incoming filter values (from URL, components, or other code) into the canonical keys
+  // that the StatusSelect component and normalizeStatus use.
+  const normalizeFilter = (v?: string | null): 'all' | 'open' | 'pending_review' | 'closed' => {
+    const raw = (v || '').toString().toLowerCase().trim();
+    if (!raw || raw === 'all') return 'all';
+    if (raw.includes('closed') || raw.includes('resolved') || raw.includes('complete')) return 'closed';
+    if (raw.includes('pending') || raw.includes('review') || raw.includes('in_review') || raw.includes('under review') || raw.includes('under_review')) return 'pending_review';
+    if (raw.includes('open') || raw.includes('new') || raw.includes('active')) return 'open';
+    // default to 'all' when unknown so we don't accidentally filter everything out
+    return 'all';
+  };
+
+  const pendingActions = cases.filter((c) => {
+    const n = normalizeStatus(c.status);
+    return n === 'pending_review';
+  }).length;
+  const closedThisWeek = cases.filter((c) => normalizeStatus(c.status) === 'closed').length;
 
   const filteredCases = cases.filter((c) => {
     if (priorityFilter !== "all") {
       if (((c.priority || c.severity) || "").toString().toLowerCase() !== priorityFilter) return false;
     }
-    if (statusFilter !== "all") {
-      if (((c.status || "") as string).toLowerCase() !== statusFilter) return false;
+    const desiredStatus = normalizeFilter(statusFilter as string);
+    if (desiredStatus !== 'all') {
+      const n = normalizeStatus((c.status || '') as string);
+      if (n !== desiredStatus) return false;
     }
     if (search.trim()) {
       const q = search.trim().toLowerCase();
@@ -395,13 +424,13 @@ export default function DashboardPage() {
 
   <div data-section="alerts-card" className="rounded-2xl bg-[#e2e7f5] dark:bg-gray-900/70 p-6 shadow-sm border border-[#d5dbe9] dark:border-gray-800 w-full max-w-4xl mx-auto space-y-4">
                     <div data-section="filters" className="flex flex-col sm:flex-row items-start sm:items-center gap-3 mb-8">
-                      <div className="flex items-center gap-2 w-full sm:w-auto">
+                          <div className="flex items-center gap-2 w-full sm:w-auto">
                         <div>
                           <PrioritySelect value={priorityFilter} onChange={(v) => setPriorityFilter(v)} />
                         </div>
 
                         <div>
-                          <StatusSelect value={(statusFilter as any) || "all"} onChange={(v) => setStatusFilter(v)} />
+                          <StatusSelect value={normalizeFilter(statusFilter as string)} onChange={(v) => setStatusFilter(v)} />
                         </div>
                       </div>
                       {/* Removed top inline showing count per request; footer still displays overall range */}
