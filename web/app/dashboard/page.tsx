@@ -277,12 +277,19 @@ export default function DashboardPage() {
   // Open alert in Copilot: navigate to the chat app with query params (alert, priority, status, q)
   const openAlert = React.useCallback((alertId: string) => {
     if (!alertId) return;
-    const params = new URLSearchParams();
-    params.set('alert', alertId);
-    if (priorityFilter) params.set('priority', priorityFilter);
-    if (statusFilter) params.set('status', statusFilter as string);
-    if (debouncedSearch) params.set('q', debouncedSearch);
-    router.push(`/app?${params.toString()}`);
+    // Store the alert/context in localStorage so we can navigate to /app without query params
+    try {
+      const payload = {
+        alert: alertId,
+        priority: priorityFilter,
+        status: statusFilter as string,
+        q: debouncedSearch,
+      };
+      localStorage.setItem('copilot.openAlert', JSON.stringify(payload));
+    } catch (e) {
+      // ignore storage issues
+    }
+    router.push('/app');
   }, [router, priorityFilter, statusFilter, debouncedSearch]);
 
   function toggleSort(key: SortKey) {

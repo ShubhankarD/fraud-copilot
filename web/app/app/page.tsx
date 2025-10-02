@@ -78,10 +78,30 @@ function AppShell() {
   useEffect(() => {
     const alertParam = searchParams.get('alert');
     const taskParam = searchParams.get('task') as Task | null;
+
+    // First, prefer explicit URL param if present
     if (alertParam && cases && cases.length > 0) {
       const found = cases.find(c => (c.alert_id || c.case_id) === alertParam);
       if (found) setSelected(found);
+    } else {
+      // Otherwise, check for a stored navigation intent placed by the dashboard
+      try {
+        const raw = localStorage.getItem('copilot.openAlert');
+        if (raw) {
+          const payload = JSON.parse(raw || '{}');
+          const alert = payload?.alert;
+          // consume the stored intent so the URL remains clean and we don't repeatedly apply it
+          localStorage.removeItem('copilot.openAlert');
+          if (alert && cases && cases.length > 0) {
+            const found = cases.find(c => (c.alert_id || c.case_id) === alert);
+            if (found) setSelected(found);
+          }
+        }
+      } catch (e) {
+        // ignore JSON / storage errors
+      }
     }
+
     // Auto-run a task if param present and we already have a selected (or just selected) case
     // Delay slightly to allow ChatWindow ref binding
     if (taskParam && chatRef.current && (selected || alertParam)) {
