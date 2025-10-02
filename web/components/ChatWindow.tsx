@@ -22,6 +22,8 @@ const HISTORY_WINDOW = 12; // number of prior turns to send for context
 export type ChatWindowHandle = {
   runTask: (task: Task) => void;
   sendMessage: (text: string) => void;
+  // called by parent when ChatWindow is fully mounted and interactive
+  notifyReady?: () => void;
 };
 
 type Props = {
@@ -34,10 +36,11 @@ type Props = {
   title?: string;
   onProviderChange?: (p: Provider) => void;
   onModelChange?: (m: string) => void;
+  onReady?: () => void;
 };
 
 const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
-  { selectedCase, provider, model, streaming, messages, onMessagesChange, title, onProviderChange, onModelChange }: Props,
+  { selectedCase, provider, model, streaming, messages, onMessagesChange, title, onProviderChange, onModelChange, onReady }: Props,
   ref
 ) {
   const [input, setInput] = useState('');
@@ -133,6 +136,8 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
     let buf = '';
     let started = false;
 
+    const streamId = crypto.randomUUID();
+    console.debug('[streamFrom] start', { url, streamId });
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
@@ -167,9 +172,13 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
         onMessagesChange((m) => {
           const last = m[m.length - 1];
           if (started && last && last.role === 'assistant' && last.meta?.streaming) {
+            // Debug: appending to existing assistant message in stream
+            try { console.debug('[streamFrom] append', { streamId, pieceLength: piece.length }); } catch (e) {}
             return [...m.slice(0, -1), { ...last, content: last.content + piece }];
           }
           started = true;
+          // Debug: creating new assistant message from stream
+          try { console.debug('[streamFrom] newMessage', { streamId, firstPiece: piece.slice(0, 80) }); } catch (e) {}
           return [
             ...m,
             {
@@ -191,6 +200,7 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
       }
       return m;
     });
+    console.debug('[streamFrom] end', { url, streamId });
   }
 
   const stopGeneration = () => {
@@ -371,6 +381,17 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
     },
     sendMessage: (text: string) => send(text),
   }));
+
+  // Notify parent that ChatWindow is ready after initial mount and a short settle
+  useEffect(() => {
+    try {
+      const t = setTimeout(() => { onReady?.(); }, 250);
+      return () => clearTimeout(t);
+    } catch (e) {
+      // ignore
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div className="flex flex-col h-full min-h-0">

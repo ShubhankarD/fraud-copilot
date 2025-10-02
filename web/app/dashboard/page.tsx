@@ -274,10 +274,10 @@ export default function DashboardPage() {
 
   const paginatedCases = sortedCases.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
-  // Open alert in Copilot: navigate to the chat app with query params (alert, priority, status, q)
+  // Open alert in Copilot: navigate to the chat app with query params (alert + summarize task)
   const openAlert = React.useCallback((alertId: string) => {
     if (!alertId) return;
-    // Store the alert/context in localStorage so we can navigate to /app without query params
+    // Store the alert/context in localStorage as a backstop
     try {
       const payload = {
         alert: alertId,
@@ -289,7 +289,8 @@ export default function DashboardPage() {
     } catch (e) {
       // ignore storage issues
     }
-    router.push('/app');
+    // Navigate to the chat app; the chat will run summarize once fully loaded
+    router.push(`/app?alert=${encodeURIComponent(alertId)}`);
   }, [router, priorityFilter, statusFilter, debouncedSearch]);
 
   function toggleSort(key: SortKey) {

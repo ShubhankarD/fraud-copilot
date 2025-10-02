@@ -24,6 +24,7 @@ function AppShell() {
   const [cases, setCases] = useState<CaseRow[]>([]);
   const [selected, setSelected] = useState<CaseRow | undefined>(undefined);
   const searchParams = useSearchParams();
+  const autoTaskRef = useRef<{ alert?: string; task?: string } | null>(null);
 
   // KPI helpers (reuse same normalization logic as dashboard)
   const normalizeStatus = (s?: string): 'open' | 'pending_review' | 'closed' | 'unknown' => {
@@ -103,11 +104,39 @@ function AppShell() {
     }
 
     // Auto-run a task if param present and we already have a selected (or just selected) case
-    // Delay slightly to allow ChatWindow ref binding
+    // Delay slightly to allow ChatWindow ref binding. Ensure we only run once per alert+task
     if (taskParam && chatRef.current && (selected || alertParam)) {
-      setTimeout(() => {
-        if (chatRef.current) chatRef.current.runTask(taskParam);
-      }, 300);
+      const currentAlert = alertParam || (selected?.alert_id || selected?.case_id || '');
+      const last = autoTaskRef.current;
+      if (last && last.alert === currentAlert && last.task === taskParam) {
+        // already executed for this alert+task
+      } else {
+        // also check sessionStorage to ensure we don't re-run on repeated mounts
+        const sessionKey = `copilot.autoRun:${currentAlert}:${taskParam}`;
+        const already = typeof window !== 'undefined' && sessionStorage.getItem(sessionKey);
+        if (!already) {
+          setTimeout(() => {
+            if (chatRef.current) {
+              // Debug: log auto-run invocation to help trace duplicate triggers
+              try {
+                console.info('[auto-run] invoking runTask', { alert: currentAlert, task: taskParam });
+              } catch (e) {}
+              chatRef.current.runTask(taskParam);
+              // record that we ran this task for this alert so we don't repeat
+              autoTaskRef.current = { alert: currentAlert, task: taskParam };
+              try { sessionStorage.setItem(sessionKey, '1'); } catch (e) {}
+              // remove the task param from the URL to avoid re-triggering on future re-renders
+              try {
+                const u = new URL(window.location.href);
+                u.searchParams.delete('task');
+                window.history.replaceState({}, '', u.toString());
+              } catch (e) {
+                // ignore
+              }
+            }
+          }, 300);
+        }
+      }
     }
   }, [searchParams, cases, selected]);
 
@@ -233,6 +262,26 @@ function AppShell() {
                   onProviderChange={(p) => setProvider(p)}
                   onModelChange={(m) => setModel(m)}
                   title={selected ? `${selected.alert_id || selected.case_id}` : 'Conversation'}
+                  onReady={() => {
+                    try {
+                      const alertParam = searchParams.get('alert');
+                      const taskKey = 'summarize';
+                      const currentAlert = alertParam || (selected?.alert_id || selected?.case_id || '');
+                      if (!currentAlert) return;
+                      const sessionKey = `copilot.autoRun:${currentAlert}:${taskKey}`;
+                      const already = typeof window !== 'undefined' && sessionStorage.getItem(sessionKey);
+                      if (!already) {
+                        // small delay to ensure everything else has settled
+                        setTimeout(() => {
+                          console.info('[onReady] triggering summarize for', currentAlert);
+                          chatRef.current?.runTask(taskKey as Task);
+                          try { sessionStorage.setItem(sessionKey, '1'); } catch (e) {}
+                        }, 250);
+                      }
+                    } catch (e) {
+                      // ignore errors
+                    }
+                  }}
                 />
               </div>
             </div>
