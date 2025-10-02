@@ -230,6 +230,13 @@ export default function DashboardPage() {
 
   const paginatedCases = sortedCases.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
+  // Open alert in Copilot (new tab to preserve dashboard context)
+  const openAlert = React.useCallback((alertId: string) => {
+    if (!alertId) return;
+    const url = `/?alert=${encodeURIComponent(alertId)}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }, []);
+
   function toggleSort(key: SortKey) {
     setSortStack(prev => {
       const idx = prev.findIndex(s => s.key === key);
@@ -378,7 +385,7 @@ export default function DashboardPage() {
                   </button>
                 </div>
 
-  <div data-section="alerts-card" className="rounded-2xl bg-white dark:bg-gray-800/80 p-6 shadow-sm border border-gray-100/50 dark:border-gray-700 w-full max-w-4xl mx-auto">
+  <div data-section="alerts-card" className="rounded-2xl bg-[#e2e7f5] dark:bg-gray-900/70 p-6 shadow-sm border border-[#d5dbe9] dark:border-gray-800 w-full max-w-4xl mx-auto space-y-4">
                     <div data-section="filters" className="flex flex-col sm:flex-row items-start sm:items-center gap-3 mb-4">
                       <div className="flex items-center gap-2 w-full sm:w-auto">
                         <div>
@@ -400,7 +407,7 @@ export default function DashboardPage() {
                       ) : (
                         <>
                         {/* Table card wrapper (only around the table, preserves surrounding layout) */}
-                        <div data-section="alerts-table" className="rounded-2xl border border-gray-100/70 bg-[#e2e7f5] shadow-sm dark:border-gray-800 dark:bg-gray-900 p-2 md:p-3">
+                        <div data-section="alerts-table" className="rounded-2xl border border-gray-100/70 bg-transparent shadow-sm dark:border-gray-800 dark:bg-transparent p-2 md:p-3">
                           {/* Desktop/tablet view: visible from md+ */}
                           <div className="hidden md:block w-full overflow-x-auto">
                             <table className="w-full table-auto border-separate border-spacing-y-4">
@@ -503,7 +510,11 @@ export default function DashboardPage() {
                                 {paginatedCases.map((c: CaseType, idx) => (
                                   <tr
                                     key={c.alert_id}
-                                    className={`bg-white dark:bg-gray-900 rounded-xl shadow-sm ring-1 ring-gray-100/70 dark:ring-gray-800 transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 hover:ring-gray-200 dark:hover:ring-gray-700 focus-within:ring-2 focus-within:ring-blue-500`}
+                                    tabIndex={0}
+                                    aria-label={`Open alert ${c.alert_id} in Copilot`}
+                                    onClick={() => openAlert(c.alert_id)}
+                                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openAlert(c.alert_id); } }}
+                                    className={`cursor-pointer select-none bg-white dark:bg-gray-900 rounded-xl shadow-sm ring-1 ring-gray-100/70 dark:ring-gray-800 transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 hover:ring-gray-200 dark:hover:ring-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500`}
                                   >
                                     <td className="px-4 py-3 align-middle text-sm text-left text-gray-700 dark:text-gray-300 font-mono">{c.alert_id}</td>
                                     <td className="px-4 py-3 align-middle text-sm font-medium text-left text-gray-700 dark:text-gray-300">{c.customer_name || c.merchant || '—'}</td>
@@ -515,17 +526,15 @@ export default function DashboardPage() {
                                       <span className={getSLAColor(c.sla_target_hours)}>{c.sla_target_hours != null ? c.sla_target_hours : '—'}</span>
                                     </td>
                                     <td className="px-4 py-3 align-middle text-left">
-                                      <a
-                                        href={`/?alert=${encodeURIComponent(c.alert_id)}`}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        title="Copilot"
-                                        aria-label="Copilot"
+                                      <button
+                                        type="button"
+                                        onClick={(e) => { e.stopPropagation(); openAlert(c.alert_id); }}
+                                        title="Open in Copilot"
+                                        aria-label="Open in Copilot"
                                         className="inline-flex items-center justify-center h-9 w-9 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                                       >
-                                        <span className="sr-only">Copilot</span>
                                         <ArrowUpRight className="w-4 h-4 text-gray-700 dark:text-gray-100" />
-                                      </a>
+                                      </button>
                                     </td>
                                   </tr>
                                 ))}
@@ -536,24 +545,29 @@ export default function DashboardPage() {
                           {/* Mobile view: stacked cards for small screens */}
                           <div className="md:hidden space-y-3 px-4 pb-4">
                             {paginatedCases.map((c: CaseType) => (
-                              <div key={`mobile-${c.alert_id}`} className="p-3 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-lg shadow-sm">
+                              <div
+                                key={`mobile-${c.alert_id}`}
+                                onClick={() => openAlert(c.alert_id)}
+                                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openAlert(c.alert_id); } }}
+                                tabIndex={0}
+                                aria-label={`Open alert ${c.alert_id} in Copilot`}
+                                className="p-3 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-lg shadow-sm cursor-pointer transition-colors hover:bg-gray-50 dark:hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                              >
                                 <div className="flex items-start gap-3">
                                   <div className="flex-1">
                                     <div className="text-sm font-semibold text-gray-800 dark:text-gray-100 text-left">{c.customer_name || c.merchant || '—'}</div>
                                     <div className="mt-1 text-xs text-gray-600 dark:text-gray-300 text-left">Alert: <span className="font-mono text-xs text-gray-700 dark:text-gray-200">{c.alert_id}</span></div>
                                   </div>
                                   <div className="flex-shrink-0">
-                                    <a
-                                      href={`/?alert=${encodeURIComponent(c.alert_id)}`}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      title="Copilot"
-                                      aria-label="Copilot"
+                                    <button
+                                      type="button"
+                                      onClick={(e) => { e.stopPropagation(); openAlert(c.alert_id); }}
+                                      title="Open in Copilot"
+                                      aria-label="Open in Copilot"
                                       className="inline-flex items-center justify-center h-9 w-9 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                                     >
-                                      <span className="sr-only">Copilot</span>
                                       <ArrowUpRight className="w-4 h-4 text-gray-700 dark:text-gray-100" />
-                                    </a>
+                                    </button>
                                   </div>
                                 </div>
                                 <div className="mt-3 flex items-center gap-4">
