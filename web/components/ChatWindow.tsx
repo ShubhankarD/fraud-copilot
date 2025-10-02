@@ -45,6 +45,7 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
   const [latencyMs, setLatency] = useState<number | undefined>(undefined);
   const [compareMode, setCompareMode] = useState(false);
   const [showModelMenu, setShowModelMenu] = useState(false);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   const PROVIDER_MODELS: Record<Provider, string[]> = {
     heuristic: [],
@@ -71,15 +72,11 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
     return () => document.removeEventListener('mousedown', onClick);
   }, [showModelMenu]);
 
-  // Normalize: never stream for heuristic; default model per provider if blank
-  const effectiveStreaming = provider === 'heuristic' ? false : streaming;
+  // Normalize: always stream for all providers (streaming-only mode)
+  const effectiveStreaming = true;
   const modelToUse =
     (model || '').trim() ||
-    (provider === 'openai'
-      ? 'gpt-4o-mini'
-      : provider === 'ollama'
-        ? 'llama3:8b'
-        : 'heuristic');
+    (provider === 'openai' ? 'gpt-4o-mini' : 'llama3:8b');
 
   // Removed status pill/label per design simplification request
 
@@ -92,9 +89,19 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
       if (obj && typeof obj.error === 'string') {
         return { piece: `⚠️ ${obj.error}: ${obj.detail || ''}`.trim(), done: false };
       }
-      // Surface cache meta if present
-      if (obj && obj.cache_hit) {
-        return { piece: `[cached response]`, done: false };
+      // Ignore cache-only payloads (don't display raw cache JSON in the UI)
+      // If cache metadata arrives alongside tokens/content, the real content
+      // will be picked up below; if it's a bare cache hit object we return
+      // an empty piece so nothing is appended to the stream.
+      if (
+        obj &&
+        obj.cache_hit &&
+        !obj.token &&
+        !obj.delta &&
+        !obj.content &&
+        !(obj.choices && obj.choices.length)
+      ) {
+        return { piece: '', done: false };
       }
       if (typeof obj.token === 'string') return { piece: obj.token, done: false };
       if (obj.done === true) return { piece: '', done: true };
@@ -115,6 +122,7 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
     const res = await fetch(url, {
       ...init,
       headers: { ...(init?.headers || {}), Accept: 'text/event-stream' },
+      signal: init?.signal,
     });
     if (!res.ok) {
       const text = await res.text().catch(() => '');
@@ -186,6 +194,26 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
       return m;
     });
   }
+
+  const stopGeneration = () => {
+    // Abort any pending fetch/stream
+    try {
+      abortControllerRef.current?.abort();
+    } catch (e) {
+      // ignore
+    }
+    abortControllerRef.current = null;
+    // Mark any streaming assistant message as not streaming
+    onMessagesChange((m) => {
+      const last = m[m.length - 1];
+      if (last?.meta?.streaming) {
+        // keep content but mark streaming false
+        return [...m.slice(0, -1), { ...last, meta: { ...last.meta, streaming: false } }];
+      }
+      return m;
+    });
+    setThinking(false);
+  };
 
   // --- Smooth autoscroll (throttled during streaming to avoid strobe) ---
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -282,59 +310,55 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
       const start = performance.now();
       setThinking(true);
 
-      if (effectiveStreaming && provider !== 'heuristic') {
-        // Stream with POST so we can send JSON history
-        await streamFrom(`${API_BASE}/stream`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            provider,
-            model: modelToUse,
-            task: effectiveTask,
-            task_label: taskLabel(effectiveTask),
-            alert_id: selectedCase.alert_id || selectedCase.case_id,
-            case_id: selectedCase.case_id,
-            user_message: content,
-            history: historyForApi, // ✅ contextual streaming
-            greeted,
-          }),
-        });
-      } else {
-        // Non-streaming: also send history
-        const res = await fetch(`${API_BASE}/generate`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            provider,
-            model: modelToUse,
-            task: effectiveTask,
-            task_label: taskLabel(effectiveTask),
-            alert_id: selectedCase.alert_id || selectedCase.case_id,
-            case_id: selectedCase.case_id,
-            user_message: content,
-            history: historyForApi, // ✅ contextual non-streaming
-            greeted,
-          }),
-        });
-        if (!res.ok) {
-          const text = await res.text().catch(() => '');
-          throw new Error(`${res.status} ${res.statusText}${text ? ` — ${text}` : ''}`);
-        }
-        const data = await res.json().catch(() => ({}));
-        onMessagesChange((m) => [
-          ...m,
-          { id: crypto.randomUUID(), role: 'assistant', content: data?.text ?? JSON.stringify(data) },
-        ]);
-      }
+      // create an abort controller for this generation (streaming or not)
+      // if a previous controller exists, abort it first to avoid race conditions
+      try {
+        abortControllerRef.current?.abort();
+      } catch {}
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
+
+      // Streaming-only path
+      await streamFrom(`${API_BASE}/stream`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          provider,
+          model: modelToUse,
+          task: effectiveTask,
+          task_label: taskLabel(effectiveTask),
+          alert_id: selectedCase.alert_id || selectedCase.case_id,
+          case_id: selectedCase.case_id,
+          user_message: content,
+          history: historyForApi, // ✅ contextual streaming
+          greeted,
+        }),
+        signal: controller.signal,
+      });
 
       setLatency(Math.round(performance.now() - start));
     } catch (e: any) {
-      onMessagesChange((m) => [
-        ...m,
-        { id: crypto.randomUUID(), role: 'assistant', content: `⚠️ ${e?.message || String(e)}` },
-      ]);
+      // Handle aborts gracefully (user-initiated stop)
+      if (e && ((e as any).name === 'AbortError' || (e as any).message === 'The user aborted a request.')) {
+        // Do NOT append a special assistant message; instead mark any
+        // existing streaming assistant message as finished and keep its content.
+        onMessagesChange((m) => {
+          const last = m[m.length - 1];
+          if (last?.meta?.streaming) {
+            return [...m.slice(0, -1), { ...last, meta: { ...last.meta, streaming: false } }];
+          }
+          return m;
+        });
+      } else {
+        onMessagesChange((m) => [
+          ...m,
+          { id: crypto.randomUUID(), role: 'assistant', content: `⚠️ ${e?.message || String(e)}` },
+        ]);
+      }
     } finally {
       setThinking(false);
+      // clear controller after completion
+      abortControllerRef.current = null;
     }
   };
 
@@ -414,13 +438,31 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
             className="flex-1 bg-transparent focus:outline-none text-sm font-normal leading-6 px-1 disabled:opacity-60"
           />
           <div className="flex items-center pr-1">
-            <button
-              onClick={() => send(input)}
-              disabled={!selectedCase}
-              className="h-9 inline-flex items-center justify-center rounded-full bg-gradient-to-r from-blue-600 via-indigo-500 to-purple-500 text-white px-5 text-sm font-semibold shadow-sm hover:shadow-md hover:brightness-110 active:scale-95 transition disabled:opacity-60"
-            >
-              Send
-            </button>
+            {thinking ? (
+              <button
+                onClick={stopGeneration}
+                aria-label="Stop generation"
+                title="Stop"
+                className="h-9 w-9 inline-flex items-center justify-center rounded-full bg-red-500 text-white shadow-sm hover:brightness-95 active:scale-95 transition"
+              >
+                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" />
+                </svg>
+              </button>
+            ) : (
+              <button
+                onClick={() => send(input)}
+                disabled={!selectedCase}
+                aria-label="Send message"
+                title="Send message"
+                className="h-9 w-9 inline-flex items-center justify-center rounded-full bg-gradient-to-r from-blue-600 via-indigo-500 to-purple-500 text-white px-2 text-sm font-semibold shadow-sm hover:shadow-md hover:brightness-110 active:scale-95 transition disabled:opacity-60"
+              >
+                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <path d="M2 21L23 12L2 3V10L17 12L2 14V21Z" fill="currentColor" />
+                </svg>
+                <span className="sr-only">Send</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -431,7 +473,7 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
               <div>
                 <div className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-2">Provider</div>
                 <ul className="space-y-1">
-                  {(['ollama','openai','heuristic'] as Provider[]).map(p => (
+                  {(['ollama','openai'] as Provider[]).map(p => (
                     <li key={p}>
                       <button
                         type="button"
