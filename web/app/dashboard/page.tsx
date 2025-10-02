@@ -410,7 +410,7 @@ export default function DashboardPage() {
                             <div role="table" className="w-full">
                               {/* header row (grid) */}
                               <div role="rowgroup" className="sticky top-0 z-10 bg-transparent">
-                                <div role="row" className="grid grid-cols-[10rem_1fr_7rem_7rem_5rem_3.5rem] gap-4 items-center px-4 py-2 text-sm font-medium text-gray-600 dark:text-gray-300">
+                                <div role="row" className="grid grid-cols-[repeat(5,1fr)_3.5rem] gap-3 items-center px-3 py-1.5 text-sm font-medium text-gray-600 dark:text-gray-300">
                                   <div
                                     role="columnheader"
                                     tabIndex={0}
@@ -467,7 +467,7 @@ export default function DashboardPage() {
                                     SLA (hrs)
                                   </div>
 
-                                  <div className="text-left">Copilot</div>
+                                  <div className="text-center">Copilot</div>
                                 </div>
                               </div>
 
@@ -480,9 +480,9 @@ export default function DashboardPage() {
                                       role="button"
                                       onClick={() => openAlert(c.alert_id)}
                                       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openAlert(c.alert_id); } }}
-                                      className="p-4 bg-white dark:bg-gray-900 rounded-xl shadow-sm cursor-pointer transition hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                                      className="p-3 bg-white dark:bg-gray-900 rounded-xl shadow-sm cursor-pointer transition hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                                     >
-                                      <div className="grid grid-cols-[10rem_1fr_7rem_7rem_5rem_3.5rem] gap-4 items-center">
+                                      <div className="grid grid-cols-[repeat(5,1fr)_3.5rem] gap-3 items-center">
                                         <div className="font-mono text-sm text-gray-700 dark:text-gray-300">{c.alert_id}</div>
                                         <div className="text-sm font-medium text-gray-700 dark:text-gray-300">{toProperCase(c.customer_name || c.merchant) || '—'}</div>
                                         <div className="text-sm">
@@ -512,7 +512,7 @@ export default function DashboardPage() {
                           </div>
 
                           {/* Mobile view: stacked cards for small screens */}
-                          <div className="md:hidden space-y-3 pb-4">
+                          <div className="md:hidden space-y-2 pb-3">
                             {paginatedCases.map((c: CaseType) => (
                               <div
                                 key={`mobile-${c.alert_id}`}
@@ -520,7 +520,7 @@ export default function DashboardPage() {
                                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openAlert(c.alert_id); } }}
                                 tabIndex={0}
                                 aria-label={`Open alert ${c.alert_id} in Copilot`}
-                                className="p-4 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-full shadow-sm cursor-pointer transition-all filter hover:brightness-105 dark:hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                                className="p-3 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-full shadow-sm cursor-pointer transition-all filter hover:brightness-105 dark:hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                               >
                                 <div className="flex items-start gap-3">
                                   <div className="flex-1">
@@ -553,7 +553,7 @@ export default function DashboardPage() {
                           </div>
 
                           {/* Footer: pagination inside card */}
-                          <div className="border-t border-gray-100 dark:border-gray-800 px-0 py-3 bg-transparent flex items-center justify-between">
+                          <div className="border-t border-gray-100 dark:border-gray-800 px-0 py-2 bg-transparent flex items-center justify-between">
                             <div className="text-sm text-gray-600 dark:text-gray-300">Showing <span className="font-medium text-gray-700 dark:text-gray-200">{startIndex}-{endIndex}</span> of {filteredCases.length}</div>
                             <div className="flex items-center gap-2">
                               <button
