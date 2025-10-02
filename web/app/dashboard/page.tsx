@@ -6,6 +6,7 @@ import StatusSelect from "@/components/StatusSelect";
 import { api } from "@/lib/api";
 import { useRouter } from "next/navigation";
 import { me as apiMe, logout as apiLogout } from "@/lib/auth";
+import HeaderBar from "../../components/HeaderBar";
 
 type CaseType = {
   alert_id: string;
@@ -25,7 +26,7 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<{ id: number; email: string; roles?: string[] } | null>(null);
   const router = useRouter();
-  const [showUserMenu, setShowUserMenu] = useState(false);
+  // Header user menu state now encapsulated in DashboardHeader component
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState(search);
   const [priorityFilter, setPriorityFilter] = useState<"all" | "low" | "medium" | "high">("all");
@@ -345,78 +346,15 @@ export default function DashboardPage() {
         <div className="h-[70%] bg-[#f6f6f6]" />
       </div>
       <div className="flex-1 overflow-auto">
-        <header data-section="header" className="w-full bg-white text-gray-900 dark:bg-gray-900 dark:text-gray-100">
-          <div className="relative w-full px-6 py-3">
-            {/* Left + Right aligned inside a full-width row with padding */}
-            <div className="flex items-center justify-between w-full">
-              <div className="flex items-center gap-4">
-                <button
-                  type="button"
-                  onClick={() => router.push('/')}
-                  title="Home"
-                  aria-label="Home"
-                  className="w-10 h-10 rounded-lg bg-rose-600 flex items-center justify-center text-white dark:bg-rose-700 dark:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300 cursor-pointer"
-                >
-                  <svg className="w-full h-full" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                    <text x="50" y="50" textAnchor="middle" dominantBaseline="middle" fontWeight="700" fontSize="48" fontFamily="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial" fill="currentColor">FA</text>
-                  </svg>
-                </button>
-                <div className="hidden sm:block">
-                  <div className="text-lg font-semibold">Fraud Analyst Copilot</div>
-                  <div className="text-xs opacity-80">Analyst Workspace</div>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-4">
-                {currentUser && Array.isArray(currentUser.roles) && currentUser.roles.includes('admin') && (
-                  <button onClick={() => { router.push('/admin'); }} className="hidden sm:inline-block px-3 py-1 rounded bg-white text-gray-900 dark:bg-white/10 dark:text-gray-100">Admin</button>
-                )}
-
-                <div className="relative">
-                  <button
-                    aria-label="User menu"
-                    aria-haspopup="true"
-                    aria-expanded={showUserMenu}
-                    onClick={() => setShowUserMenu((s) => !s)}
-                    className="w-10 h-10 rounded-full bg-[#09214f] text-white flex items-center justify-center font-medium dark:bg-[#09214f] dark:text-white"
-                  >
-                    U
-                  </button>
-                  {showUserMenu && (
-                    <div role="menu" aria-label="User menu" className="absolute right-0 mt-2 w-40 bg-white dark:bg-gray-800 rounded-md shadow-lg ring-1 ring-black ring-opacity-5 z-20">
-                      <button role="menuitem" onClick={() => { toggleDarkMode(); setShowUserMenu(false); }} className="w-full text-left px-3 py-2 text-sm text-gray-700 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700">Dark theme</button>
-                      <button role="menuitem" onClick={() => { setShowUserMenu(false); doLogout(); }} className="w-full text-left px-3 py-2 text-sm text-red-600 hover:bg-gray-100 dark:hover:bg-gray-700">Logout</button>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Search centered relative to the viewport (header is full-width). Constrain max width so it doesn't stretch too wide. */}
-            <div className="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 w-full px-4 pointer-events-none">
-              <div className="mx-auto w-full max-w-3xl">
-                <div className="relative">
-                  <span className="pointer-events-none absolute left-3 inset-y-0 flex items-center text-gray-400 dark:text-gray-400">
-                    <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-                      <circle cx="11" cy="11" r="7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                      <line x1="21" y1="21" x2="16.65" y2="16.65" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  </span>
-                  <input
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Search Workspace"
-                    className={
-                      "w-full rounded-full pl-10 pr-4 py-3 bg-white text-gray-900 placeholder-gray-500 shadow-sm border border-gray-300 hover:border-gray-400 " +
-                      "focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-colors duration-150 pointer-events-auto " +
-                      "dark:bg-gray-800 dark:text-gray-100 dark:placeholder-gray-400 dark:border-gray-700 focus:dark:border-blue-500"
-                    }
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-        </header>
+        <HeaderBar
+          currentUser={currentUser}
+          searchValue={search}
+          onSearchChange={setSearch}
+          onLogoClick={() => router.push('/')}
+          onAdminClick={() => router.push('/admin')}
+          onToggleDarkMode={toggleDarkMode}
+          onLogout={doLogout}
+        />
 
   <main className="p-10 mt-6 sm:mt-8 md:mt-12">
           <div className="max-w-7xl mx-auto">
