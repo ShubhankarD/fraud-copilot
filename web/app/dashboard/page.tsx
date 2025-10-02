@@ -67,7 +67,7 @@ export default function DashboardPage() {
     }
   }, [sortStack, serializeSortStack]);
 
-  // Hydrate sortStack on mount: URL > localStorage > default left-to-right asc
+  // Hydrate sortStack on mount: URL > localStorage > default empty (show icons only after user interaction)
   useEffect(() => {
     try {
       const url = new URL(window.location.href);
@@ -85,8 +85,8 @@ export default function DashboardPage() {
     } catch (e) {
       // ignore
     }
-  // default: visible columns left-to-right descending (per new requirement)
-  setSortStack(visibleColumns.map(k => ({ key: k, dir: 'desc' })));
+  // default: no sort selected so icons only appear after a click
+  setSortStack([]);
   }, [parseSortParam, visibleColumns]);
   const PAGE_SIZE = 10;
 
@@ -411,13 +411,13 @@ export default function DashboardPage() {
                       ) : (
                         <>
                         {/* Table card wrapper (only around the table, preserves surrounding layout) */}
-                        <div data-section="alerts-table" className="rounded-2xl border border-gray-100/70 bg-transparent shadow-sm dark:border-gray-800 dark:bg-transparent p-2 md:p-3">
+                        <div data-section="alerts-table" className="w-full">
                           {/* Desktop/tablet view: visible from md+ */}
                           <div className="hidden md:block w-full overflow-x-auto">
                             <table className="w-full table-auto border-separate border-spacing-y-4">
-                              <thead className="sticky top-0 bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm">
+                              <thead className="sticky top-0 bg-transparent dark:bg-transparent">
                                 <tr>
-                                  <th className="text-center px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-300" aria-sort={getSortIndex('id') >= 0 ? (getSortDir('id') === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                                  <th className="text-left px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-300" aria-sort={getSortIndex('id') >= 0 ? (getSortDir('id') === 'asc' ? 'ascending' : 'descending') : 'none'}>
                                     <button
                                       type="button"
                                       aria-label="Sort by Alert ID"
@@ -435,7 +435,7 @@ export default function DashboardPage() {
                                       <span className="sr-only">Toggle sort</span>
                                     </button>
                                   </th>
-                                  <th className="text-center px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-300" aria-sort={getSortIndex('merchant') >= 0 ? (getSortDir('merchant') === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                                  <th className="text-left px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-300" aria-sort={getSortIndex('merchant') >= 0 ? (getSortDir('merchant') === 'asc' ? 'ascending' : 'descending') : 'none'}>
                                     <button
                                       type="button"
                                       aria-label="Sort by Merchant"
@@ -453,7 +453,7 @@ export default function DashboardPage() {
                                       <span className="sr-only">Toggle sort</span>
                                     </button>
                                   </th>
-                                  <th className="text-center px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-300" aria-sort={getSortIndex('priority') >= 0 ? (getSortDir('priority') === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                                  <th className="text-left px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-300" aria-sort={getSortIndex('priority') >= 0 ? (getSortDir('priority') === 'asc' ? 'ascending' : 'descending') : 'none'}>
                                     <button
                                       type="button"
                                       aria-label="Sort by Priority"
@@ -471,7 +471,7 @@ export default function DashboardPage() {
                                       <span className="sr-only">Toggle sort</span>
                                     </button>
                                   </th>
-                                  <th className="text-center px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-300" aria-sort={getSortIndex('status') >= 0 ? (getSortDir('status') === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                                  <th className="text-left px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-300" aria-sort={getSortIndex('status') >= 0 ? (getSortDir('status') === 'asc' ? 'ascending' : 'descending') : 'none'}>
                                     <button
                                       type="button"
                                       aria-label="Sort by Status"
@@ -489,7 +489,7 @@ export default function DashboardPage() {
                                       <span className="sr-only">Toggle sort</span>
                                     </button>
                                   </th>
-                                  <th className="text-center px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-300" aria-sort={getSortIndex('sla') >= 0 ? (getSortDir('sla') === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                                  <th className="text-left px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-300" aria-sort={getSortIndex('sla') >= 0 ? (getSortDir('sla') === 'asc' ? 'ascending' : 'descending') : 'none'}>
                                     <button
                                       type="button"
                                       aria-label="Sort by SLA"
@@ -507,7 +507,7 @@ export default function DashboardPage() {
                                       <span className="sr-only">Toggle sort</span>
                                     </button>
                                   </th>
-                                  <th className="px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-300 text-center w-28">Copilot</th>
+                                  <th className="px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-300 text-left w-28">Copilot</th>
                                 </tr>
                               </thead>
                               <tbody>
@@ -547,7 +547,7 @@ export default function DashboardPage() {
                           </div>
 
                           {/* Mobile view: stacked cards for small screens */}
-                          <div className="md:hidden space-y-3 px-4 pb-4">
+                          <div className="md:hidden space-y-3 pb-4">
                             {paginatedCases.map((c: CaseType) => (
                               <div
                                 key={`mobile-${c.alert_id}`}
@@ -588,7 +588,7 @@ export default function DashboardPage() {
                           </div>
 
                           {/* Footer: pagination inside card */}
-                          <div className="border-t border-gray-100 dark:border-gray-800 px-4 py-3 bg-white dark:bg-gray-900 flex items-center justify-between">
+                          <div className="border-t border-gray-100 dark:border-gray-800 px-0 py-3 bg-transparent flex items-center justify-between">
                             <div className="text-sm text-gray-600 dark:text-gray-300">Showing <span className="font-medium text-gray-700 dark:text-gray-200">{startIndex}-{endIndex}</span> of {filteredCases.length}</div>
                             <div className="flex items-center gap-2">
                               <button
