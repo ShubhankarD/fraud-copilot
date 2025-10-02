@@ -404,10 +404,10 @@ export default function DashboardPage() {
                       ) : (
                         <>
                         {/* Table card wrapper (only around the table, preserves surrounding layout) */}
-                        <div data-section="alerts-table" className="w-full">
+                        <div data-section="alerts-table" className="w-full overflow-hidden rounded-xl">
                           {/* Desktop/tablet view: visible from md+ */}
                           <div className="hidden md:block w-full overflow-x-auto">
-                            <table className="w-full table-auto border-separate border-spacing-y-4">
+                            <table className="w-full table-auto border-collapse">
                               <thead className="sticky top-0 bg-transparent dark:bg-transparent">
                                 <tr>
                                   <th
@@ -513,7 +513,7 @@ export default function DashboardPage() {
                                   <th className="px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-300 text-left w-28">Copilot</th>
                                 </tr>
                               </thead>
-                              <tbody>
+                              <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
                                 {paginatedCases.map((c: CaseType, idx) => (
                                   <tr
                                     key={c.alert_id}
@@ -521,18 +521,18 @@ export default function DashboardPage() {
                                     aria-label={`Open alert ${c.alert_id} in Copilot`}
                                     onClick={() => openAlert(c.alert_id)}
                                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openAlert(c.alert_id); } }}
-                                    className={`cursor-pointer select-none bg-white dark:bg-gray-900 rounded-full shadow-sm ring-1 ring-gray-100/70 dark:ring-gray-800 transition-all duration-150 hover:shadow-md hover:-translate-y-0.5 hover:ring-gray-200 dark:hover:ring-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 filter hover:brightness-105 dark:hover:brightness-110`}
+                                    className={`cursor-pointer select-none bg-white dark:bg-gray-900 transition-all duration-150 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 filter hover:brightness-105 dark:hover:brightness-110`}
                                   >
-                                    <td className="px-4 py-3 align-middle text-sm text-left text-gray-700 dark:text-gray-300 font-mono">{c.alert_id}</td>
-                                    <td className="px-4 py-3 align-middle text-sm font-medium text-left text-gray-700 dark:text-gray-300">{toProperCase(c.customer_name || c.merchant) || '—'}</td>
-                                    <td className="px-4 py-3 align-middle text-sm text-left">
+                                    <td className="px-4 py-4 align-middle text-sm text-left text-gray-700 dark:text-gray-300 font-mono">{c.alert_id}</td>
+                                    <td className="px-4 py-4 align-middle text-sm font-medium text-left text-gray-700 dark:text-gray-300">{toProperCase(c.customer_name || c.merchant) || '—'}</td>
+                                    <td className="px-4 py-4 align-middle text-sm text-left">
                                       <span className={getPriorityColor(c.priority || c.severity)}>{(c.priority || c.severity) ? toProperCase(c.priority || c.severity) : '—'}</span>
                                     </td>
-                                    <td className="px-4 py-3 align-middle text-sm text-left text-gray-700 dark:text-gray-300">{toProperCase(c.status) || 'Open'}</td>
-                                    <td className="px-4 py-3 align-middle text-sm text-left text-gray-700 dark:text-gray-300">
+                                    <td className="px-4 py-4 align-middle text-sm text-left text-gray-700 dark:text-gray-300">{toProperCase(c.status) || 'Open'}</td>
+                                    <td className="px-4 py-4 align-middle text-sm text-left text-gray-700 dark:text-gray-300">
                                       <span className={getSLAColor(c.sla_target_hours)}>{c.sla_target_hours != null ? c.sla_target_hours : '—'}</span>
                                     </td>
-                                    <td className="px-4 py-3 align-middle text-left">
+                                    <td className="px-4 py-4 align-middle text-left">
                                       <button
                                         type="button"
                                         onClick={(e) => { e.stopPropagation(); openAlert(c.alert_id); }}
@@ -558,7 +558,7 @@ export default function DashboardPage() {
                                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openAlert(c.alert_id); } }}
                                 tabIndex={0}
                                 aria-label={`Open alert ${c.alert_id} in Copilot`}
-                                className="p-3 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-full shadow-sm cursor-pointer transition-all filter hover:brightness-105 dark:hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                                className="p-4 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-full shadow-sm cursor-pointer transition-all filter hover:brightness-105 dark:hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                               >
                                 <div className="flex items-start gap-3">
                                   <div className="flex-1">
