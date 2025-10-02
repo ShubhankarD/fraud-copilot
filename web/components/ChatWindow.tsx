@@ -49,6 +49,7 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
   const [compareMode, setCompareMode] = useState(false);
   const [showModelMenu, setShowModelMenu] = useState(false);
   const [showTopFade, setShowTopFade] = useState(false);
+  const [composerPad, setComposerPad] = useState(96); // dynamic bottom padding equal to composer height + small gap
   const abortControllerRef = useRef<AbortController | null>(null);
 
   const PROVIDER_MODELS: Record<Provider, string[]> = {
@@ -73,6 +74,29 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
     if (showModelMenu) document.addEventListener('mousedown', onClick);
     return () => document.removeEventListener('mousedown', onClick);
   }, [showModelMenu]);
+
+  // Observe composer size to set exact bottom padding for scroll list
+  useEffect(() => {
+    const el = menuRef.current;
+    if (!el) return;
+    const update = () => {
+      try {
+        const h = el.offsetHeight || 0;
+        setComposerPad(h + 8); // +8px breathing room
+      } catch {/* ignore */}
+    };
+    update();
+    window.addEventListener('resize', update);
+    let ro: ResizeObserver | undefined;
+    try {
+      ro = new ResizeObserver(() => update());
+      ro.observe(el);
+    } catch {/* ignore */}
+    return () => {
+      window.removeEventListener('resize', update);
+      if (ro) try { ro.disconnect(); } catch {}
+    };
+  }, [showModelMenu, input, thinking]);
 
   // Normalize: always stream for all providers (streaming-only mode)
   const effectiveStreaming = true;
@@ -228,10 +252,6 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
   const listRef = useRef<HTMLDivElement | null>(null);
   const stickToBottomRef = useRef(true);
   const lastScrollAtRef = useRef(0);
-  const [showThumb, setShowThumb] = useState(false);
-  const [thumbHeight, setThumbHeight] = useState(0);
-  const [thumbTop, setThumbTop] = useState(0);
-  const hideThumbTimeoutRef = useRef<number | null>(null);
 
   useEffect(() => {
     const el = listRef.current;
@@ -239,34 +259,13 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
     const onScroll = () => {
       const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
       stickToBottomRef.current = distance <= 80; // near bottom counts as "stuck"
-      // show a subtle top fade when user has scrolled down a bit
       setShowTopFade(el.scrollTop > 8);
-
-      // compute custom overlay thumb size/position
-      const viewH = el.clientHeight;
-      const contentH = el.scrollHeight;
-      if (contentH > 0) {
-        const ratio = viewH / contentH;
-        const h = Math.max(Math.round(ratio * viewH), 20);
-        const top = Math.round((el.scrollTop / (contentH - viewH)) * (viewH - h));
-        setThumbHeight(h);
-        setThumbTop(isFinite(top) ? top : 0);
-        // show thumb while scrolling, then hide after idle
-        setShowThumb(true);
-        if (hideThumbTimeoutRef.current) window.clearTimeout(hideThumbTimeoutRef.current);
-        hideThumbTimeoutRef.current = window.setTimeout(() => setShowThumb(false), 900);
-      } else {
-        setThumbHeight(0);
-        setThumbTop(0);
-        setShowThumb(false);
-      }
     };
     el.addEventListener('scroll', onScroll, { passive: true });
     // run once to initialize state
     onScroll();
     return () => {
       el.removeEventListener('scroll', onScroll);
-      if (hideThumbTimeoutRef.current) window.clearTimeout(hideThumbTimeoutRef.current);
     };
   }, []);
 
@@ -429,9 +428,9 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
       {/* Messages */}
       <div
         ref={listRef}
-        className="relative flex-1 min-h-0 overflow-auto flex flex-col gap-3 p-0 pt-1 pb-20 bg-transparent scrollbar-none"
+        className="relative flex-1 min-h-0 overflow-auto flex flex-col gap-3 p-0 pt-1 bg-transparent scrollbar-none"
         // hide webkit scrollbar gutter
-        style={{ scrollbarWidth: 'none' as any }}
+        style={{ scrollbarWidth: 'none' as any, paddingBottom: composerPad }}
       >
         {/* Top fade to soften the visual edge when scrolling */}
         <div
@@ -441,20 +440,14 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
           <div className="h-full bg-gradient-to-b from-white/40 to-transparent dark:from-gray-900/40" />
         </div>
         {/* Overlay scrollbar thumb (no gutter) */}
-        <div
-          aria-hidden
-          className={`absolute top-0 right-1 z-20 w-1 rounded-full transition-opacity duration-200 transition-transform ${showThumb ? 'opacity-100' : 'opacity-0'}`}
-          style={{ height: `${thumbHeight}px`, transform: `translateY(${thumbTop}px)` }}
-        >
-          <div className="w-full h-full bg-black/40 dark:bg-white/30 rounded-full pointer-events-none" />
-        </div>
+        {/* Scrollbar thumb removed per request (always hidden) */}
             {messages.map((m) => (
               <div
                 key={m.id}
                 className={
                   m.role === 'user'
-                    ? 'self-end bg-blue-600 text-white rounded-2xl px-4 py-3 max-w-[85%] whitespace-pre-wrap'
-                    : 'self-start bg-white text-gray-900 dark:bg-gray-800 dark:text-gray-100 rounded-2xl px-4 py-3 max-w-[85%]'
+                    ? 'self-end bg-transparent text-gray-900 dark:text-gray-100 rounded-2xl px-4 py-3 max-w-[85%] whitespace-pre-wrap'
+                    : 'self-stretch w-full bg-transparent text-gray-900 dark:text-gray-100 px-1 sm:px-2 py-3'
                 }
           >
             {m.role === 'assistant' ? (
@@ -475,7 +468,7 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
 
         {/* Show TypingDots only before streaming starts */}
         {thinking && !(messages.length > 0 && (messages[messages.length - 1] as any)?.meta?.streaming) && (
-          <div className="self-start bg-white text-gray-900 rounded-2xl px-4 py-3 max-w-[85%] shadow">
+          <div className="self-stretch w-full bg-transparent text-gray-900 dark:text-gray-100 px-1 sm:px-2 py-3">
             <TypingDots />
           </div>
         )}
