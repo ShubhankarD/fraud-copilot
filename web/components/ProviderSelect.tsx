@@ -8,10 +8,11 @@ const DEFAULT_MODEL: Record<Provider, string> = {
 };
 
 export default function ProviderSelect({
-  provider, setProvider, model, setModel
+  provider, setProvider, model, setModel, streaming, setStreaming
 }: {
   provider: Provider; setProvider: (p: Provider) => void;
   model: string; setModel: (m: string) => void;
+  streaming?: boolean; setStreaming?: (v: boolean) => void;
 }) {
   const handleProviderChange = (p: Provider) => {
     setProvider(p);

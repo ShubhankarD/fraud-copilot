@@ -248,15 +248,15 @@ function AppShell() {
               />
             </div>
 
-            {/* Chat Panel: match dashboard alert table card styling */}
+            {/* Chat Panel: */}
             <div className="rounded-2xl bg-[#e2e7f5] dark:bg-gray-900/70 border border-[#d5dbe9] dark:border-gray-800 shadow-sm p-4 md:p-6 flex flex-col flex-1 min-h-0">
+                {/* Header: fixed-height row above the ChatWindow so the ChatWindow can remain flex-1 and fill the rest */}
+                <div className="flex items-center justify-start mb-3 border border-gray-200 dark:border-gray-700 rounded-lg p-2 bg-white/60 dark:bg-gray-800/40">
+                  <h3 className="text-sm font-semibold text-gray-800 dark:text-gray-100">
+                    {selected ? `${selected.alert_id || selected.case_id}` : 'Conversation'}
+                  </h3>
+                </div>
               <div className="flex-1 min-h-0">
-                  <div className="mb-3 flex items-center justify-center px-2">
-                    <h2 className="text-sm font-semibold text-gray-800 dark:text-gray-100">
-                      {selected ? `Copilot Chat - ${selected.alert_id || selected.case_id}` : 'Copilot Chat'}
-                    </h2>
-                  </div>
-
                   <ChatWindow
                   ref={chatRef}
                   selectedCase={selected}
