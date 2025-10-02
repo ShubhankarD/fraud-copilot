@@ -13,7 +13,6 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkBreaks from 'remark-breaks';
 import TypingDots from './TypingDots';
-import StatusPill from './StatusPill';
 import { CaseRow, Message, Provider, Task } from '../lib/types';
 import { taskLabel } from '../lib/tasks';
 
@@ -30,23 +29,47 @@ type Props = {
   provider: Provider;
   model: string;
   streaming: boolean;
-
-  // Controlled messages for the active case
   messages: Message[];
   onMessagesChange: React.Dispatch<React.SetStateAction<Message[]>>;
-
-  // Optional header title (e.g., "CASE123 • MerchantX")
   title?: string;
+  onProviderChange?: (p: Provider) => void;
+  onModelChange?: (m: string) => void;
 };
 
 const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
-  { selectedCase, provider, model, streaming, messages, onMessagesChange, title }: Props,
+  { selectedCase, provider, model, streaming, messages, onMessagesChange, title, onProviderChange, onModelChange }: Props,
   ref
 ) {
   const [input, setInput] = useState('');
   const [thinking, setThinking] = useState(false);
   const [latencyMs, setLatency] = useState<number | undefined>(undefined);
   const [compareMode, setCompareMode] = useState(false);
+  const [showModelMenu, setShowModelMenu] = useState(false);
+
+  const PROVIDER_MODELS: Record<Provider, string[]> = {
+    heuristic: [],
+    ollama: ['llama3:8b', 'llama3:70b', 'mistral:7b'],
+    openai: ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-mini'],
+  };
+
+  const providerLabel: Record<Provider, string> = {
+    heuristic: 'Heuristic',
+    ollama: 'Ollama',
+    openai: 'OpenAI',
+  };
+
+  // Close model menu on outside click
+  const menuRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    function onClick(e: MouseEvent) {
+      if (!menuRef.current) return;
+      if (showModelMenu && !menuRef.current.contains(e.target as Node)) {
+        setShowModelMenu(false);
+      }
+    }
+    if (showModelMenu) document.addEventListener('mousedown', onClick);
+    return () => document.removeEventListener('mousedown', onClick);
+  }, [showModelMenu]);
 
   // Normalize: never stream for heuristic; default model per provider if blank
   const effectiveStreaming = provider === 'heuristic' ? false : streaming;
@@ -58,15 +81,7 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
         ? 'llama3:8b'
         : 'heuristic');
 
-  const statusLabel = useMemo(() => {
-    if (provider === 'heuristic') {
-      return `Heuristic mode • streaming ${effectiveStreaming ? 'on' : 'off'}`;
-    }
-    if (provider === 'ollama') {
-      return `Connected: Ollama (${modelToUse}) @ ${process.env.NEXT_PUBLIC_OLLAMA_HOST || 'localhost:11434'}`;
-    }
-    return `Connected: OpenAI (${modelToUse})`;
-  }, [provider, modelToUse, effectiveStreaming]);
+  // Removed status pill/label per design simplification request
 
   // ---- Streaming helpers ----
   function parsePayload(payload: string): { piece: string; done: boolean } {
@@ -337,22 +352,18 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
 
   return (
     <div className="flex flex-col h-full min-h-0">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-2">
-        <StatusPill
-          label={`${title || 'Chat'} • ${statusLabel}`}
-          streaming={effectiveStreaming}
-          thinking={thinking}
-          latencyMs={latencyMs}
-        />
-        <label className="control-label flex items-center gap-2" htmlFor="compare">
+      {/* Optional top spacing now that pill removed */}
+      <div className="mb-1 flex items-center justify-between">
+        <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200 truncate">{title || 'Chat'}</h3>
+        <label className="control-label hidden items-center gap-2 text-xs text-gray-500 dark:text-gray-400" htmlFor="compare">
           <input
             id="compare"
             type="checkbox"
+            className="rounded"
             checked={compareMode}
             onChange={(e) => setCompareMode(e.target.checked)}
           />
-          Compare mode
+          Compare
         </label>
       </div>
 
@@ -394,26 +405,93 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
         )}
       </div>
 
-      {/* Composer */}
-      <div className="mt-3 flex items-center gap-2 p-2 rounded-xl border border-gray-300 dark:border-gray-700 
-                bg-white/80 dark:bg-gray-800/80 shadow-sm">
-        <input
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter') send(input); }}
-          placeholder={selectedCase ? `Message about ${selectedCase.alert_id || selectedCase.case_id}…` : 'Pick an alert to start…'}
-          disabled={!selectedCase}
-          className="flex-1 bg-transparent focus:outline-none text-sm font-normal leading-6 px-2 disabled:opacity-60"
-        />
-        <button
-          onClick={() => send(input)}
-          disabled={!selectedCase}
-          className="rounded-full bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 
-               text-white px-4 py-2 text-sm font-semibold shadow-md
-               hover:scale-105 active:scale-95 transform transition disabled:opacity-60"
-        >
-          Send
-        </button>
+      {/* Composer with inline model selector (ChatGPT-style) */}
+      <div className="mt-3 relative" ref={menuRef}>
+        <div className="flex items-stretch gap-2 p-1.5 rounded-full border border-gray-300 dark:border-gray-700 bg-white/90 dark:bg-gray-800/90 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-white/60 dark:supports-[backdrop-filter]:bg-gray-800/60">
+          {/* Provider/Model trigger */}
+          <button
+            type="button"
+            onClick={() => setShowModelMenu((s) => !s)}
+            className="flex items-center gap-1.5 pl-3 pr-3 h-9 rounded-full bg-gray-100 dark:bg-gray-700 text-xs font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            aria-haspopup="true"
+            aria-expanded={showModelMenu}
+          >
+            <span className="hidden sm:inline">{providerLabel[provider]}</span>
+            <span className="font-semibold truncate max-w-[5.5rem] sm:max-w-[7rem]">{modelToUse}</span>
+            <svg className="w-3.5 h-3.5 opacity-70" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M6 8l4 4 4-4" strokeLinecap="round" strokeLinejoin="round"/></svg>
+          </button>
+          <input
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') send(input); }}
+            placeholder={selectedCase ? `Message about ${selectedCase.alert_id || selectedCase.case_id}…` : 'Pick an alert to start…'}
+            disabled={!selectedCase}
+            className="flex-1 bg-transparent focus:outline-none text-sm font-normal leading-6 px-1 disabled:opacity-60"
+          />
+          <div className="flex items-center pr-1">
+            <button
+              onClick={() => send(input)}
+              disabled={!selectedCase}
+              className="h-9 inline-flex items-center justify-center rounded-full bg-gradient-to-r from-blue-600 via-indigo-500 to-purple-500 text-white px-5 text-sm font-semibold shadow-sm hover:shadow-md hover:brightness-110 active:scale-95 transition disabled:opacity-60"
+            >
+              Send
+            </button>
+          </div>
+        </div>
+
+        {showModelMenu && (
+          <div className="absolute left-0 bottom-full mb-2 w-[min(480px,100%)] z-20 rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-xl p-3 animate-in fade-in slide-in-from-bottom-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Providers */}
+              <div>
+                <div className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-2">Provider</div>
+                <ul className="space-y-1">
+                  {(['ollama','openai','heuristic'] as Provider[]).map(p => (
+                    <li key={p}>
+                      <button
+                        type="button"
+                        onClick={() => { onProviderChange?.(p); setShowModelMenu(true); }}
+                        className={`w-full text-left px-3 py-2 rounded-lg text-sm font-medium transition ${p===provider ? 'bg-blue-600 text-white shadow-sm' : 'hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200'}`}
+                      >{providerLabel[p]}</button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              {/* Models */}
+              <div>
+                <div className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-2 flex items-center justify-between">
+                  <span>Model</span>
+                  <span className="text-[10px] font-normal opacity-70">{providerLabel[provider]}</span>
+                </div>
+                <ul className="space-y-1 max-h-56 overflow-auto pr-1 custom-scrollbar">
+                  {PROVIDER_MODELS[provider].length === 0 && (
+                    <li className="text-xs text-gray-500 dark:text-gray-400 px-2 py-1">No models list</li>
+                  )}
+                  {PROVIDER_MODELS[provider].map(m => (
+                    <li key={m}>
+                      <button
+                        type="button"
+                        onClick={() => { onModelChange?.(m); setShowModelMenu(false); }}
+                        className={`w-full text-left px-3 py-2 rounded-lg text-sm font-medium transition ${m===model ? 'bg-blue-50 text-blue-700 dark:bg-blue-900/40 dark:text-blue-200 ring-1 ring-blue-400/40' : 'hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200'}`}
+                      >{m}</button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+            <div className="mt-3 flex items-center justify-between px-1">
+              <div className="flex items-center gap-2 text-[11px] text-gray-500 dark:text-gray-400">
+                <span className="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
+                <span>Ready</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowModelMenu(false)}
+                className="text-xs font-medium text-gray-600 dark:text-gray-300 hover:underline"
+              >Close</button>
+            </div>
+          </div>
+        )}
       </div>
 
     </div>

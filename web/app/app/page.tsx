@@ -144,14 +144,15 @@ function AppShell() {
         />
       }
       backgroundVariant="blue-split"
-      contentClassName="p-6 md:p-10"
+      scrollable={false}
+      contentClassName="p-6 md:p-10 overflow-hidden"
     >
-      <div className="max-w-7xl mx-auto w-full">
-        <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] gap-8 items-start">
+      <div className="max-w-7xl mx-auto w-full h-full flex flex-col">
+        <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] gap-8 h-full min-h-0">
           {/* Left column */}
-          <div className="space-y-8">
+          <div className="flex flex-col min-h-0">
             {/* KPI Row: case-specific metrics */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6 flex-shrink-0">
               {/* Fraud Score */}
               <CaseMetricCard
                 label="Fraud Score"
@@ -198,41 +199,8 @@ function AppShell() {
               />
             </div>
 
-            {/* Provider / Model Controls */}
-            <div className="flex flex-wrap items-end gap-4 bg-white/70 dark:bg-gray-800/60 backdrop-blur px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
-              <div className="flex flex-col">
-                <label className="text-xs font-medium text-gray-600 dark:text-gray-300 mb-1">Provider</label>
-                <select
-                  value={provider}
-                  onChange={(e) => setProvider(e.target.value as Provider)}
-                  className="rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 text-sm focus:ring-blue-500 focus:border-blue-500"
-                >
-                  <option value="ollama">Ollama</option>
-                  <option value="openai">OpenAI</option>
-                </select>
-              </div>
-              <div className="flex flex-col">
-                <label className="text-xs font-medium text-gray-600 dark:text-gray-300 mb-1">Model</label>
-                <input
-                  value={model}
-                  onChange={(e) => setModel(e.target.value)}
-                  className="rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 text-sm focus:ring-blue-500 focus:border-blue-500"
-                />
-              </div>
-              <div className="flex items-center gap-2 pt-5">
-                <input id="streaming" type="checkbox" checked={streaming} onChange={(e) => setStreaming(e.target.checked)} />
-                <label htmlFor="streaming" className="text-sm text-gray-600 dark:text-gray-300">Streaming</label>
-              </div>
-            </div>
-
             {/* Chat Panel */}
-            <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-sm p-4 md:p-6 min-h-[55vh] flex flex-col">
-              <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-200">
-                  {selected ? `${selected.alert_id || selected.case_id} • ${selected.merchant}` : 'No alert selected'}
-                </h2>
-                <div className="text-xs text-gray-500 dark:text-gray-400">Provider: {provider} • Model: {model}</div>
-              </div>
+            <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-sm p-4 md:p-6 flex flex-col flex-1 min-h-0">
               <div className="flex-1 min-h-0">
                 <ChatWindow
                   ref={chatRef}
@@ -242,6 +210,8 @@ function AppShell() {
                   streaming={streaming}
                   messages={activeMessages}
                   onMessagesChange={setActiveMessages}
+                  onProviderChange={(p) => setProvider(p)}
+                  onModelChange={(m) => setModel(m)}
                   title={selected ? `${selected.alert_id || selected.case_id} • ${selected.merchant}` : 'Conversation'}
                 />
               </div>
@@ -249,8 +219,8 @@ function AppShell() {
           </div>
 
           {/* Right column: Quick Actions */}
-          <div className="space-y-4 lg:sticky lg:top-6 h-max">
-            <div className="p-4 rounded-2xl bg-white shadow-sm dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700">
+          <div className="flex flex-col min-h-0">
+            <div className="p-4 rounded-2xl bg-white shadow-sm dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700 flex-shrink-0">
               <h3 className="font-semibold mb-3 text-gray-800 dark:text-gray-100">Quick Actions</h3>
               <QuickActions onRun={(task) => {
                 if (!selected && cases.length > 0) {
@@ -260,6 +230,11 @@ function AppShell() {
                 }
                 chatRef.current?.runTask(task);
               }} />
+            </div>
+            {/* Spacer / potential future panels */}
+            <div className="mt-4 overflow-auto hidden lg:block rounded-2xl border border-dashed border-gray-300 dark:border-gray-700 text-xs text-gray-500 dark:text-gray-400 p-3 flex-1">
+              {/* Reserved space for future insights side panels */}
+              <div className="opacity-60">Side panel space</div>
             </div>
           </div>
         </div>
