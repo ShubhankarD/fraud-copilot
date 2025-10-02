@@ -34,3 +34,13 @@ body {
 .pill { @apply inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium border border-gray-300 bg-white; }
 .chat-bubble-user { @apply self-end bg-blue-600 text-white px-3 py-2 rounded-2xl max-w-[80%]; }
 .chat-bubble-assistant { @apply self-start bg-white text-gray-900 px-3 py-2 rounded-2xl shadow max-w-[80%] border; }
+
+/* Hide native scrollbars but keep scrolling functional. Used for overlay scrollbar thumbs. */
+.scrollbar-none {
+	-ms-overflow-style: none; /* IE and Edge */
+	scrollbar-width: none; /* Firefox */
+}
+.scrollbar-none::-webkit-scrollbar { display: none; } /* WebKit */
+
+/* Make assistant bubble borderless by default (matches ChatWindow borderless design) */
+.chat-bubble-assistant { @apply border-0; }
