@@ -400,10 +400,10 @@ export default function DashboardPage() {
                       ) : (
                         <>
                         {/* Table card wrapper (only around the table, preserves surrounding layout) */}
-                        <div data-section="alerts-table" className="rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900 overflow-hidden">
+                        <div data-section="alerts-table" className="rounded-2xl border border-gray-100/70 bg-transparent shadow-sm dark:border-gray-800 dark:bg-transparent p-2 md:p-3">
                           {/* Desktop/tablet view: visible from md+ */}
                           <div className="hidden md:block w-full overflow-x-auto">
-                            <table className="w-full table-auto">
+                            <table className="w-full table-auto border-separate border-spacing-y-4">
                               <thead className="sticky top-0 bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm">
                                 <tr>
                                   <th className="text-center px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-300" aria-sort={getSortIndex('id') >= 0 ? (getSortDir('id') === 'asc' ? 'ascending' : 'descending') : 'none'}>
@@ -501,17 +501,20 @@ export default function DashboardPage() {
                               </thead>
                               <tbody>
                                 {paginatedCases.map((c: CaseType, idx) => (
-                                  <tr key={c.alert_id} className={`border-t transition-colors hover:bg-gray-50 dark:hover:bg-gray-800 bg-white dark:bg-gray-900`}>
-                                    <td className="px-3 py-2 align-middle text-sm text-left text-gray-700 dark:text-gray-300">{c.alert_id}</td>
-                                    <td className="px-3 py-2 align-middle text-sm font-medium text-left text-gray-700 dark:text-gray-300">{c.customer_name || c.merchant || '—'}</td>
-                                    <td className="px-3 py-2 align-middle text-sm text-left">
+                                  <tr
+                                    key={c.alert_id}
+                                    className={`bg-white dark:bg-gray-900 rounded-xl shadow-sm ring-1 ring-gray-100/70 dark:ring-gray-800 transition-all duration-200 hover:shadow-md hover:-translate-y-0.5 hover:ring-gray-200 dark:hover:ring-gray-700 focus-within:ring-2 focus-within:ring-blue-500`}
+                                  >
+                                    <td className="px-4 py-3 align-middle text-sm text-left text-gray-700 dark:text-gray-300 font-mono">{c.alert_id}</td>
+                                    <td className="px-4 py-3 align-middle text-sm font-medium text-left text-gray-700 dark:text-gray-300">{c.customer_name || c.merchant || '—'}</td>
+                                    <td className="px-4 py-3 align-middle text-sm text-left">
                                       <span className={getPriorityColor(c.priority || c.severity)}>{(c.priority || c.severity || '—').toString()}</span>
                                     </td>
-                                    <td className="px-3 py-2 align-middle text-sm text-left text-gray-700 dark:text-gray-300">{c.status || 'open'}</td>
-                                    <td className="px-3 py-2 align-middle text-sm text-left text-gray-700 dark:text-gray-300">
+                                    <td className="px-4 py-3 align-middle text-sm text-left text-gray-700 dark:text-gray-300">{c.status || 'open'}</td>
+                                    <td className="px-4 py-3 align-middle text-sm text-left text-gray-700 dark:text-gray-300">
                                       <span className={getSLAColor(c.sla_target_hours)}>{c.sla_target_hours != null ? c.sla_target_hours : '—'}</span>
                                     </td>
-                                    <td className="px-3 py-2 align-middle text-left">
+                                    <td className="px-4 py-3 align-middle text-left">
                                       <a
                                         href={`/?alert=${encodeURIComponent(c.alert_id)}`}
                                         target="_blank"
