@@ -13,7 +13,9 @@ type CaseType = {
   severity?: string;
   status?: string;
   assigned_at?: string;
+  assigned_to?: number; // user id of assignee
   sla_due?: string;
+  sla_target_hours?: number; // SLA target (hours) from backend
   customer_name?: string;
   merchant?: string;
 };
@@ -29,7 +31,7 @@ export default function DashboardPage() {
   const [statusFilter, setStatusFilter] = useState<string | "all">("all");
   const [currentPage, setCurrentPage] = useState<number>(1);
   // Sorting state: sortKey matches one of the defined sortable logical keys
-  const [sortKey, setSortKey] = useState<null | 'id' | 'merchant' | 'priority' | 'status' | 'assignee'>(null);
+  const [sortKey, setSortKey] = useState<null | 'id' | 'merchant' | 'priority' | 'status' | 'assignee' | 'sla'>(null);
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const PAGE_SIZE = 10;
 
@@ -141,6 +143,21 @@ export default function DashboardPage() {
         const bv = bvRaw.toString().toLowerCase();
         return av.localeCompare(bv) * dirMul;
       }
+      case 'sla': {
+        // Numeric compare of SLA hours. Nulls sort last in asc, first in desc.
+        const avRaw = (a as any).sla_target_hours;
+        const bvRaw = (b as any).sla_target_hours;
+        const aEmpty = avRaw == null;
+        const bEmpty = bvRaw == null;
+        if (aEmpty && bEmpty) return 0;
+        if (aEmpty !== bEmpty) {
+          return aEmpty ? (1 * (sortDir === 'asc' ? 1 : -1)) : (-1 * (sortDir === 'asc' ? 1 : -1));
+        }
+  const av = Number(avRaw);
+  const bv = Number(bvRaw); /* ensure numeric */
+        if (av === bv) return 0;
+        return (av - bv) * dirMul;
+      }
     }
   }
 
@@ -189,6 +206,14 @@ export default function DashboardPage() {
     if (val === "medium") return "inline-block rounded-full px-2.5 py-1 text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/30";
     if (val === "low") return "inline-block rounded-full px-2.5 py-1 text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30";
     return "inline-block rounded-full px-2.5 py-1 text-xs font-medium bg-gray-100 text-gray-700 dark:bg-gray-800/40";
+  };
+
+  const getSLAColor = (h?: number) => {
+    if (h == null) return "inline-block rounded-full px-2 py-0.5 text-xs font-medium bg-gray-100 text-gray-700 dark:bg-gray-800/40";
+    // Typical targets: 24 / 48 / 72. Map shortest to most urgent color.
+    if (h <= 24) return "inline-block rounded-full px-2 py-0.5 text-xs font-medium bg-rose-100 text-rose-800 dark:bg-rose-900/30";
+    if (h <= 48) return "inline-block rounded-full px-2 py-0.5 text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/30";
+    return "inline-block rounded-full px-2 py-0.5 text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30";
   };
 
   return (
@@ -304,7 +329,7 @@ export default function DashboardPage() {
                           <StatusSelect value={(statusFilter as any) || "all"} onChange={(v) => setStatusFilter(v)} />
                         </div>
                       </div>
-                      <div className="ml-auto text-sm text-gray-500">Showing <span className="font-medium text-gray-700 dark:text-gray-200">{startIndex}-{endIndex}</span> of {filteredCases.length}</div>
+                      {/* Removed top inline showing count per request; footer still displays overall range */}
                     </div>
 
                     <div className="mt-4">
@@ -381,7 +406,21 @@ export default function DashboardPage() {
                                       <span className="sr-only">Toggle sort</span>
                                     </button>
                                   </th>
-                                  <th className="text-left px-6 py-3 text-sm font-medium text-gray-600 dark:text-gray-300">Assigned</th>
+                                  <th className="text-left px-6 py-3 text-sm font-medium text-gray-600 dark:text-gray-300" aria-sort={sortKey === 'sla' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                                    <button
+                                      type="button"
+                                      aria-label="Sort by SLA"
+                                      onClick={() => toggleSort('sla')}
+                                      className="group inline-flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                                    >
+                                      <span>SLA (hrs)</span>
+                                      <ArrowUpDown
+                                        className={`w-4 h-4 text-gray-400 transition-transform group-hover:text-gray-600 dark:group-hover:text-gray-200 ${sortKey === 'sla' ? 'opacity-100' : 'opacity-60'} ${sortKey === 'sla' && sortDir === 'desc' ? 'rotate-180' : ''}`}
+                                        aria-hidden
+                                      />
+                                      <span className="sr-only">Toggle sort</span>
+                                    </button>
+                                  </th>
                                   <th className="px-6 py-3 text-sm font-medium text-gray-600 dark:text-gray-300 text-right w-28">Open in Copilot</th>
                                 </tr>
                               </thead>
@@ -394,7 +433,9 @@ export default function DashboardPage() {
                                       <span className={getPriorityColor(c.priority || c.severity)}>{(c.priority || c.severity || '—').toString()}</span>
                                     </td>
                                     <td className="px-6 py-3 align-middle text-sm text-gray-700 dark:text-gray-300">{c.status || 'open'}</td>
-                                    <td className="px-6 py-3 align-middle text-sm text-gray-700 dark:text-gray-300">{c.assigned_at ? new Date(c.assigned_at).toLocaleDateString() : '—'}</td>
+                                    <td className="px-6 py-3 align-middle text-sm text-gray-700 dark:text-gray-300">
+                                      <span className={getSLAColor(c.sla_target_hours)}>{c.sla_target_hours != null ? c.sla_target_hours : '—'}</span>
+                                    </td>
                                     <td className="px-6 py-3 align-middle text-right">
                                       <a
                                         href={`/?alert=${encodeURIComponent(c.alert_id)}`}
@@ -439,7 +480,9 @@ export default function DashboardPage() {
                                 </div>
                                 <div className="mt-3 flex items-center justify-between">
                                   <div className="text-sm text-gray-700 dark:text-gray-300">{c.status || 'open'}</div>
-                                  <div>{c.assigned_at ? new Date(c.assigned_at).toLocaleDateString() : '—'}</div>
+                                  <div>
+                                    <span className={getSLAColor(c.sla_target_hours)}>{c.sla_target_hours != null ? `${c.sla_target_hours}h` : 'SLA —'}</span>
+                                  </div>
                                 </div>
                                 <div className="mt-2"> 
                                   <span className={getPriorityColor(c.priority || c.severity)}>{(c.priority || c.severity || '—').toString()}</span>
