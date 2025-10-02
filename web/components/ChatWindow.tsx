@@ -425,11 +425,11 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
   }, []);
 
   return (
-    <div className="flex flex-col h-full min-h-0">
+    <div className="flex flex-col h-full min-h-0 -mx-4 md:-mx-6 px-4 md:px-6">
       {/* Messages */}
       <div
         ref={listRef}
-        className="relative flex-1 min-h-0 overflow-auto flex flex-col gap-3 p-3 pt-1 bg-transparent scrollbar-none"
+        className="relative flex-1 min-h-0 overflow-auto flex flex-col gap-3 p-0 pt-1 pb-20 bg-transparent scrollbar-none"
         // hide webkit scrollbar gutter
         style={{ scrollbarWidth: 'none' as any }}
       >
@@ -438,7 +438,7 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
           aria-hidden
           className={`absolute top-0 left-0 right-0 h-8 z-10 pointer-events-none transition-opacity duration-200 ${showTopFade ? 'opacity-100' : 'opacity-0'}`}
         >
-          <div className="h-full bg-gradient-to-b from-white/90 to-transparent dark:from-gray-900/90" />
+          <div className="h-full bg-gradient-to-b from-white/40 to-transparent dark:from-gray-900/40" />
         </div>
         {/* Overlay scrollbar thumb (no gutter) */}
         <div
@@ -453,8 +453,8 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
                 key={m.id}
                 className={
                   m.role === 'user'
-                    ? 'self-end bg-blue-600 text-white rounded-2xl px-4 py-3 max-w-[85%] shadow whitespace-pre-wrap'
-                    : 'self-start bg-white text-gray-900 dark:bg-gray-800 dark:text-gray-100 rounded-2xl px-4 py-3 max-w-[85%] shadow'
+                    ? 'self-end bg-blue-600 text-white rounded-2xl px-4 py-3 max-w-[85%] whitespace-pre-wrap'
+                    : 'self-start bg-white text-gray-900 dark:bg-gray-800 dark:text-gray-100 rounded-2xl px-4 py-3 max-w-[85%]'
                 }
           >
             {m.role === 'assistant' ? (
@@ -482,7 +482,7 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
       </div>
 
       {/* Composer with inline model selector (ChatGPT-style) */}
-      <div className="mt-3 relative" ref={menuRef}>
+      <div className="mt-0 relative sticky bottom-0 z-30" ref={menuRef}>
         <div className="flex items-stretch gap-2 p-1.5 rounded-full bg-white/90 dark:bg-gray-800/90 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-white/60 dark:supports-[backdrop-filter]:bg-gray-800/60">
           {/* Provider/Model trigger */}
           <button
@@ -502,7 +502,7 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
             onKeyDown={(e) => { if (e.key === 'Enter') send(input); }}
             placeholder={selectedCase ? `Message about ${selectedCase.alert_id || selectedCase.case_id}…` : 'Pick an alert to start…'}
             disabled={!selectedCase}
-            className="flex-1 bg-transparent focus:outline-none text-sm font-normal leading-6 px-1 disabled:opacity-60"
+            className="flex-1 bg-transparent focus:outline-none text-white placeholder-gray-300 dark:placeholder-gray-400 text-sm font-normal leading-6 px-1 disabled:opacity-60"
           />
           <div className="flex items-center pr-1">
             {thinking ? (
