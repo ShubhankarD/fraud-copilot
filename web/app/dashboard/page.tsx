@@ -383,7 +383,7 @@ export default function DashboardPage() {
                 </div>
 
   <div data-section="alerts-card" className="rounded-2xl bg-[#e2e7f5] dark:bg-gray-900/70 p-6 shadow-sm border border-[#d5dbe9] dark:border-gray-800 w-full max-w-4xl mx-auto space-y-4">
-                    <div data-section="filters" className="flex flex-col sm:flex-row items-start sm:items-center gap-3 mb-4">
+                    <div data-section="filters" className="flex flex-col sm:flex-row items-start sm:items-center gap-3 mb-8">
                       <div className="flex items-center gap-2 w-full sm:w-auto">
                         <div>
                           <PrioritySelect value={priorityFilter} onChange={(v) => setPriorityFilter(v)} />
@@ -480,7 +480,7 @@ export default function DashboardPage() {
                                       role="button"
                                       onClick={() => openAlert(c.alert_id)}
                                       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openAlert(c.alert_id); } }}
-                                      className="p-3 bg-white dark:bg-gray-900 rounded-xl shadow-sm cursor-pointer transition hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                                      className="p-3 bg-white dark:bg-gray-900 rounded-xl shadow-sm cursor-pointer transform-gpu transition-transform duration-200 hover:-translate-y-1 hover:shadow-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 will-change-transform"
                                     >
                                       <div className="grid grid-cols-[repeat(5,1fr)_3.5rem] gap-3 items-center">
                                         <div className="font-mono text-sm text-gray-700 dark:text-gray-300">{c.alert_id}</div>
@@ -520,7 +520,7 @@ export default function DashboardPage() {
                                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openAlert(c.alert_id); } }}
                                 tabIndex={0}
                                 aria-label={`Open alert ${c.alert_id} in Copilot`}
-                                className="p-3 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-full shadow-sm cursor-pointer transition-all filter hover:brightness-105 dark:hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                                className="p-3 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-full shadow-sm cursor-pointer transform-gpu transition-transform duration-200 hover:-translate-y-1 hover:shadow-xl filter hover:brightness-105 dark:hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 will-change-transform"
                               >
                                 <div className="flex items-start gap-3">
                                   <div className="flex-1">
