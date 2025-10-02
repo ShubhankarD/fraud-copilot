@@ -199,8 +199,8 @@ function AppShell() {
               />
             </div>
 
-            {/* Chat Panel */}
-            <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-sm p-4 md:p-6 flex flex-col flex-1 min-h-0">
+            {/* Chat Panel: match dashboard alert table card styling */}
+            <div className="rounded-2xl bg-[#e2e7f5] dark:bg-gray-900/70 border border-[#d5dbe9] dark:border-gray-800 shadow-sm p-4 md:p-6 flex flex-col flex-1 min-h-0">
               <div className="flex-1 min-h-0">
                 <ChatWindow
                   ref={chatRef}

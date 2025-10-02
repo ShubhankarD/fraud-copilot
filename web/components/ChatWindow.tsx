@@ -352,20 +352,10 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
 
   return (
     <div className="flex flex-col h-full min-h-0">
-      {/* Centered header with only alert id (merchant removed) */}
-      <div className="mb-2 flex items-center justify-center">
-        <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200 text-center truncate">
-          {(() => {
-            const base = (title || 'Chat').split('•')[0].trim();
-            return base || 'Chat';
-          })()}
-        </h3>
-      </div>
-
       {/* Messages */}
       <div
         ref={listRef}
-        className="flex-1 min-h-0 overflow-auto flex flex-col gap-3 p-3 bg-transparent"
+        className="flex-1 min-h-0 overflow-auto flex flex-col gap-3 p-3 pt-1 bg-transparent"
       >
         {messages.map((m) => (
           <div
