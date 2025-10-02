@@ -1,5 +1,5 @@
 'use client';
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState, useEffect } from 'react';
 import ProviderSelect from './ProviderSelect';
 import SectionCard from './SectionCard';
 import { CaseRow, AlertRow, Provider, Task } from '../lib/types';
@@ -70,6 +70,7 @@ export default function Sidebar({
   streaming, setStreaming,
   onQuickAction,
   currentUser,
+  initialFilter,
 }: {
   cases: CaseRow[];
   selectedCase?: CaseRow;
@@ -80,8 +81,9 @@ export default function Sidebar({
   streaming: boolean; setStreaming: (v: boolean) => void;
   onQuickAction: (t: Task) => void;
   currentUser?: { id: number; email: string; roles?: string[] } | null;
+  initialFilter?: string;
 }) {
-  const [filter, setFilter] = useState('');
+  const [filter, setFilter] = useState(initialFilter || '');
   const [productFilter, setProductFilter] = useState('');
   // Remove activeAction state so buttons do not stay selected
 
@@ -100,6 +102,11 @@ export default function Sidebar({
     () => ['next_best_action', 'summarize', 'explain_score', 'draft_sar', 'compliance_checklist'],
     []
   );
+
+  // Sync filter when cases or initialFilter change (e.g., when navigated from dashboard)
+  useEffect(() => {
+    setFilter(initialFilter || '');
+  }, [cases, initialFilter]);
 
   // Gradient color classes for each quick action
   const buttonBase = 'w-full flex items-center justify-between gap-2 px-4 py-3 rounded-full font-bold uppercase text-sm transition-colors duration-200 shadow-sm border border-gray-300 dark:border-gray-700 bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-100';

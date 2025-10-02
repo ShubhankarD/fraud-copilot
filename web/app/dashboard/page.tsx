@@ -272,12 +272,16 @@ export default function DashboardPage() {
 
   const paginatedCases = sortedCases.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
-  // Open alert in Copilot (new tab to preserve dashboard context)
+  // Open alert in Copilot: navigate to the chat app with query params (alert, priority, status, q)
   const openAlert = React.useCallback((alertId: string) => {
     if (!alertId) return;
-    const url = `/?alert=${encodeURIComponent(alertId)}`;
-    window.open(url, '_blank', 'noopener,noreferrer');
-  }, []);
+    const params = new URLSearchParams();
+    params.set('alert', alertId);
+    if (priorityFilter) params.set('priority', priorityFilter);
+    if (statusFilter) params.set('status', statusFilter as string);
+    if (debouncedSearch) params.set('q', debouncedSearch);
+    router.push(`/app?${params.toString()}`);
+  }, [router, priorityFilter, statusFilter, debouncedSearch]);
 
   function toggleSort(key: SortKey) {
     setSortStack(prev => {
