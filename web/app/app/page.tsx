@@ -1,12 +1,11 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import ProportionalSplit from '../../components/ProportionalSplit';
-import Sidebar from '../../components/Sidebar';
-import CaseSnapshot from '../../components/CaseSnapshot';
 import ChatWindow, { ChatWindowHandle } from '../../components/ChatWindow';
 import HeaderBar from '../../components/HeaderBar';
+import PageLayout from '../../components/PageLayout';
 import { CaseRow, Provider, Task, Message } from '../../lib/types';
+import QuickActions from '../../components/QucikAction';
 import { useRequireAuth } from '@/lib/useRequireAuth';
 import { logout as apiLogout, me as apiMe } from '@/lib/auth';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -43,6 +42,7 @@ function AppShell() {
   // Closed this week: use prior_disputes>0 as a lightweight proxy (adjust as needed)
   const closedThisWeek = cases.filter((c) => (c.prior_disputes || 0) > 0).length;
 
+  // Model/provider config (kept but simplified UI controls)
   const [provider, setProvider] = useState<Provider>('ollama');
   const [model, setModel] = useState<string>('llama3:8b');
   const [streaming, setStreaming] = useState<boolean>(true);
@@ -77,13 +77,19 @@ function AppShell() {
   // Auto-select based on query params (e.g., from dashboard click)
   useEffect(() => {
     const alertParam = searchParams.get('alert');
-    const q = searchParams.get('q') || '';
+    const taskParam = searchParams.get('task') as Task | null;
     if (alertParam && cases && cases.length > 0) {
       const found = cases.find(c => (c.alert_id || c.case_id) === alertParam);
       if (found) setSelected(found);
     }
-    // if no alert param but a query present we don't auto-select
-  }, [searchParams, cases]);
+    // Auto-run a task if param present and we already have a selected (or just selected) case
+    // Delay slightly to allow ChatWindow ref binding
+    if (taskParam && chatRef.current && (selected || alertParam)) {
+      setTimeout(() => {
+        if (chatRef.current) chatRef.current.runTask(taskParam);
+      }, 300);
+    }
+  }, [searchParams, cases, selected]);
 
   const activeCaseId = selected?.alert_id || selected?.case_id;
   const activeMessages: Message[] = activeCaseId ? chats[activeCaseId] ?? [] : [];
@@ -99,13 +105,16 @@ function AppShell() {
   const toggleDarkMode = () => document.documentElement.classList.toggle('dark');
   const [currentUser, setCurrentUser] = useState<{ id: number; email: string; roles?: string[] } | null>(null);
 
+  // Fetch current user
   useEffect(() => {
     let mounted = true;
     (async () => {
       try {
         const u = await apiMe();
         if (mounted) setCurrentUser(u);
-      } catch (e) { if (mounted) setCurrentUser(null); }
+      } catch (e) {
+        if (mounted) setCurrentUser(null);
+      }
     })();
     return () => { mounted = false; };
   }, []);
@@ -113,65 +122,132 @@ function AppShell() {
   const doLogout = async () => { await apiLogout(); window.location.href = '/login'; };
 
   const [headerSearch, setHeaderSearch] = useState("");
-  return (
-    <div className="h-screen flex flex-col bg-gradient-to-tr from-gray-50 via-gray-100 to-gray-200 text-gray-900 dark:bg-gray-900 dark:text-gray-100">
-      <HeaderBar
-        currentUser={currentUser}
-        searchValue={headerSearch}
-        onSearchChange={setHeaderSearch}
-        onLogoClick={() => window.location.href = '/'}
-        onAdminClick={() => window.location.href = '/admin'}
-        onToggleDarkMode={toggleDarkMode}
-        onLogout={doLogout}
-        showSearch={false}
-      />
 
-      <div className="flex-1 min-h-0 p-4 pb-0 overflow-hidden">
-        {/* KPI row (top of page) */}
-        <div className="max-w-7xl mx-auto mb-6">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="p-4 rounded-2xl bg-white shadow-sm flex items-center gap-3 dark:bg-gray-800/80">
-              <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center text-blue-700">📥</div>
-              <div>
-                <div className="text-xs">Alerts Assigned</div>
-                <div className="text-lg font-semibold">{totalAssigned}</div>
+  useEffect(() => {
+    if (!selected && cases.length > 0) {
+      setSelected(prev => prev ?? cases[0]);
+    }
+  }, [cases, selected]);
+
+  return (
+    <PageLayout
+      header={
+        <HeaderBar
+          currentUser={currentUser}
+          searchValue={headerSearch}
+          onSearchChange={setHeaderSearch}
+          onLogoClick={() => window.location.href = '/'}
+          onAdminClick={() => window.location.href = '/admin'}
+          onToggleDarkMode={toggleDarkMode}
+          onLogout={doLogout}
+          showSearch={false}
+        />
+      }
+      backgroundVariant="blue-split"
+      contentClassName="p-6 md:p-10"
+    >
+      <div className="max-w-7xl mx-auto w-full">
+        <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] gap-8 items-start">
+          {/* Left column */}
+          <div className="space-y-8">
+            {/* KPI Row */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              <div className="p-4 rounded-2xl bg-white shadow-sm flex items-center gap-3 dark:bg-gray-800/80">
+                <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center text-blue-700 dark:bg-blue-900/30">📥</div>
+                <div>
+                  <div className="text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400">Assigned</div>
+                  <div className="text-lg font-semibold">{totalAssigned}</div>
+                </div>
+              </div>
+              <div className="p-4 rounded-2xl bg-white shadow-sm flex items-center gap-3 dark:bg-gray-800/80">
+                <div className="w-10 h-10 rounded-lg bg-rose-100 flex items-center justify-center text-rose-700 dark:bg-rose-900/30">🔥</div>
+                <div>
+                  <div className="text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400">High Priority</div>
+                  <div className="text-lg font-semibold text-rose-700">{highPriority}</div>
+                </div>
+              </div>
+              <div className="p-4 rounded-2xl bg-white shadow-sm flex items-center gap-3 dark:bg-gray-800/80">
+                <div className="w-10 h-10 rounded-lg bg-amber-200 flex items-center justify-center text-amber-800 dark:bg-amber-900/30">⏳</div>
+                <div>
+                  <div className="text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400">Pending</div>
+                  <div className="text-lg font-semibold text-amber-800">{pendingActions}</div>
+                </div>
+              </div>
+              <div className="p-4 rounded-2xl bg-white shadow-sm flex items-center gap-3 dark:bg-gray-800/80">
+                <div className="w-10 h-10 rounded-lg bg-emerald-100 flex items-center justify-center text-emerald-800 dark:bg-emerald-900/30">✅</div>
+                <div>
+                  <div className="text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400">Closed</div>
+                  <div className="text-lg font-semibold text-emerald-800">{closedThisWeek}</div>
+                </div>
               </div>
             </div>
-            <div className="p-4 rounded-2xl bg-white shadow-sm flex items-center gap-3 dark:bg-gray-800/80">
-              <div className="w-10 h-10 rounded-lg bg-rose-100 flex items-center justify-center text-rose-700">🔥</div>
-              <div>
-                <div className="text-xs">High Priority</div>
-                <div className="text-lg font-semibold text-rose-700">{highPriority}</div>
+
+            {/* Provider / Model Controls */}
+            <div className="flex flex-wrap items-end gap-4 bg-white/70 dark:bg-gray-800/60 backdrop-blur px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
+              <div className="flex flex-col">
+                <label className="text-xs font-medium text-gray-600 dark:text-gray-300 mb-1">Provider</label>
+                <select
+                  value={provider}
+                  onChange={(e) => setProvider(e.target.value as Provider)}
+                  className="rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 text-sm focus:ring-blue-500 focus:border-blue-500"
+                >
+                  <option value="ollama">Ollama</option>
+                  <option value="openai">OpenAI</option>
+                </select>
+              </div>
+              <div className="flex flex-col">
+                <label className="text-xs font-medium text-gray-600 dark:text-gray-300 mb-1">Model</label>
+                <input
+                  value={model}
+                  onChange={(e) => setModel(e.target.value)}
+                  className="rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 text-sm focus:ring-blue-500 focus:border-blue-500"
+                />
+              </div>
+              <div className="flex items-center gap-2 pt-5">
+                <input id="streaming" type="checkbox" checked={streaming} onChange={(e) => setStreaming(e.target.checked)} />
+                <label htmlFor="streaming" className="text-sm text-gray-600 dark:text-gray-300">Streaming</label>
               </div>
             </div>
-            <div className="p-4 rounded-2xl bg-white shadow-sm flex items-center gap-3 dark:bg-gray-800/80">
-              <div className="w-10 h-10 rounded-lg bg-amber-200 flex items-center justify-center text-amber-800">⏳</div>
-              <div>
-                <div className="text-xs">Pending Actions</div>
-                <div className="text-lg font-semibold text-amber-800">{pendingActions}</div>
+
+            {/* Chat Panel */}
+            <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-sm p-4 md:p-6 min-h-[55vh] flex flex-col">
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-200">
+                  {selected ? `${selected.alert_id || selected.case_id} • ${selected.merchant}` : 'No alert selected'}
+                </h2>
+                <div className="text-xs text-gray-500 dark:text-gray-400">Provider: {provider} • Model: {model}</div>
               </div>
-            </div>
-            <div className="p-4 rounded-2xl bg-white shadow-sm flex items-center gap-3 dark:bg-gray-800/80">
-              <div className="w-10 h-10 rounded-lg bg-emerald-100 flex items-center justify-center text-emerald-800">✅</div>
-              <div>
-                <div className="text-xs">Closed This Week</div>
-                <div className="text-lg font-semibold text-emerald-800">{closedThisWeek}</div>
+              <div className="flex-1 min-h-0">
+                <ChatWindow
+                  ref={chatRef}
+                  selectedCase={selected}
+                  provider={provider}
+                  model={model}
+                  streaming={streaming}
+                  messages={activeMessages}
+                  onMessagesChange={setActiveMessages}
+                  title={selected ? `${selected.alert_id || selected.case_id} • ${selected.merchant}` : 'Conversation'}
+                />
               </div>
             </div>
           </div>
-        </div>
 
-        <ProportionalSplit
-          sizes={[24, 52, 24]}
-          minLeftPct={14}
-          minRightPct={14}
-          minMainPct={36}
-          gutter={6}
-          left={<div className="h-full min-h-0 overflow-y-auto overflow-x-hidden rounded"><Sidebar cases={cases} selectedCase={selected} onSelectCase={setSelected} provider={provider} setProvider={setProvider} model={model} setModel={setModel} streaming={streaming} setStreaming={setStreaming} onQuickAction={(task: Task) => chatRef.current?.runTask(task)} currentUser={currentUser} initialFilter={searchParams.get('q') || ''} /></div>}
-          center={<div className="h-full min-h-0 overflow-hidden rounded flex flex-col pb-4"><ChatWindow ref={chatRef} selectedCase={selected} provider={provider} model={model} streaming={streaming} messages={activeMessages} onMessagesChange={setActiveMessages} title={selected ? `${selected.alert_id || selected.case_id} • ${selected.merchant}` : 'No alert selected'} /></div>}
-          right={<div className="h-full min-h-0 overflow-hidden rounded"><CaseSnapshot row={selected} /></div>}
-        />
+          {/* Right column: Quick Actions */}
+          <div className="space-y-4 lg:sticky lg:top-6 h-max">
+            <div className="p-4 rounded-2xl bg-white shadow-sm dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700">
+              <h3 className="font-semibold mb-3 text-gray-800 dark:text-gray-100">Quick Actions</h3>
+              <QuickActions onRun={(task) => {
+                if (!selected && cases.length > 0) {
+                  setSelected(cases[0]);
+                  setTimeout(() => chatRef.current?.runTask(task), 200);
+                  return;
+                }
+                chatRef.current?.runTask(task);
+              }} />
+            </div>
+          </div>
+        </div>
       </div>
-    </div>
+    </PageLayout>
   );
 }
