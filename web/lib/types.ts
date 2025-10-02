@@ -31,7 +31,7 @@ export interface Message {
   role: 'user' | 'assistant' | 'system';
   content: string;
   provider?: Provider;
-  meta?: Record<string, any>;
+  meta?: Record<string, unknown>;
 }
 
 export interface StatusMeta {

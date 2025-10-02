@@ -14,7 +14,6 @@ const API_BASE = process.env.NEXT_PUBLIC_API_BASE || 'http://localhost:8001';
 
 export default function Page() {
   const ready = useRequireAuth();
-  const router = useRouter();
   // If not authed, don't render
   if (!ready) return null;
   return <AppShell />;
@@ -171,6 +170,7 @@ function AppShell() {
   const doLogout = async () => { await apiLogout(); window.location.href = '/login'; };
 
   const [headerSearch, setHeaderSearch] = useState("");
+  const router = useRouter();
 
   useEffect(() => {
     if (!selected && cases.length > 0) {
@@ -251,9 +251,21 @@ function AppShell() {
             {/* Chat Panel: */}
             <div className="rounded-2xl bg-[#e2e7f5] dark:bg-gray-900/70 border border-[#d5dbe9] dark:border-gray-800 shadow-sm p-4 md:p-6 flex flex-col flex-1 min-h-0">
                 {/* Header: fixed-height row above the ChatWindow so the ChatWindow can remain flex-1 and fill the rest */}
-                <div className="flex items-center justify-start mb-3 border border-gray-200 dark:border-gray-700 rounded-lg p-2 bg-white/60 dark:bg-gray-800/40">
+                <div className="relative -mt-1 flex items-center justify-center mb-3 border border-gray-200 dark:border-gray-700 rounded-lg p-2 bg-white/60 dark:bg-gray-800/40">
+                  {/* Back button on the left */}
+                  <button
+                    type="button"
+                    onClick={() => router.push('/dashboard')}
+                    aria-label="Back to dashboard"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 inline-flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 hover:text-gray-900 focus:outline-none"
+                  >
+                    <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                      <polyline points="15 18 9 12 15 6" />
+                    </svg>
+                    <span className="opacity-70">Dashboard</span>
+                  </button>
                   <h3 className="text-sm font-semibold text-gray-800 dark:text-gray-100">
-                    {selected ? `${selected.alert_id || selected.case_id}` : 'Conversation'}
+                    {selected ? `Copilot Chat - ${selected.alert_id || selected.case_id}` : 'Copilot Chat'}
                   </h3>
                 </div>
               <div className="flex-1 min-h-0">
