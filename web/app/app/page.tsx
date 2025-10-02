@@ -325,11 +325,28 @@ function CaseMetricCard({
   tone?: MetricTone;
   title?: string;
 }) {
-  const toneClasses: Record<MetricTone, string> = {
-    high: 'bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300',
-    medium: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
-    low: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300',
-    neutral: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300',
+  // Styled similar to QuickActions icons: gradient + ring + foreground color per tone
+  const toneMeta: Record<MetricTone, { gradient: string; fg: string; ring: string }> = {
+    high: {
+      gradient: 'from-rose-500/25 via-red-500/15 to-amber-500/25 dark:from-rose-400/25 dark:via-red-400/15 dark:to-amber-400/20',
+      fg: 'text-rose-600 dark:text-rose-300',
+      ring: 'ring-rose-500/40',
+    },
+    medium: {
+      gradient: 'from-amber-500/25 via-orange-500/15 to-yellow-500/25 dark:from-amber-400/25 dark:via-orange-400/15 dark:to-yellow-400/20',
+      fg: 'text-amber-600 dark:text-amber-300',
+      ring: 'ring-amber-500/40',
+    },
+    low: {
+      gradient: 'from-emerald-500/25 via-teal-500/15 to-lime-500/25 dark:from-emerald-400/25 dark:via-teal-400/15 dark:to-lime-400/20',
+      fg: 'text-emerald-600 dark:text-emerald-300',
+      ring: 'ring-emerald-500/40',
+    },
+    neutral: {
+      gradient: 'from-blue-500/25 via-indigo-500/15 to-slate-500/20 dark:from-blue-400/25 dark:via-indigo-400/15 dark:to-slate-400/20',
+      fg: 'text-blue-600 dark:text-blue-300',
+      ring: 'ring-blue-500/40',
+    },
   };
   // Dynamic font scaling thresholds by character length
   const len = value ? value.length : 0;
@@ -339,8 +356,16 @@ function CaseMetricCard({
   else if (len > 16) sizeClass = 'text-base';
   // Keep single line but shrink; if still overflows, allow fade with truncate
   return (
-    <div className="p-4 rounded-2xl bg-white shadow-sm flex items-center gap-3 dark:bg-gray-800/80" title={title || value}>
-      <div className={`w-10 h-10 rounded-lg flex items-center justify-center text-lg font-medium ${toneClasses[tone]}`}>{icon}</div>
+    <div className="p-4 rounded-2xl bg-white shadow-sm flex items-center gap-4 dark:bg-gray-800/80" title={title || value}>
+      {(() => { const meta = toneMeta[tone]; return (
+        <div
+          className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br ${meta.gradient} ring-1 ${meta.ring} ${meta.fg} text-xl font-semibold shadow-sm`}
+        >
+          <span className="select-none leading-none">
+            {icon}
+          </span>
+        </div>
+      ); })()}
       <div className="min-w-0 flex-1">
         <div className="text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400">{label}</div>
         <div className={`font-semibold leading-snug ${sizeClass} truncate`}>{value}</div>

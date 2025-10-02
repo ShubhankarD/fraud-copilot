@@ -51,6 +51,11 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
   const [showModelMenu, setShowModelMenu] = useState(false);
   const [showTopFade, setShowTopFade] = useState(false);
   const [composerPad, setComposerPad] = useState(96); // dynamic bottom padding equal to composer height + small gap
+  // Custom faint scrollbar thumb visibility & position
+  const [showThumb, setShowThumb] = useState(false);
+  const [thumbTop, setThumbTop] = useState(0);
+  const FIXED_THUMB_HEIGHT = 44; // fixed height thumb
+  const hideThumbTimerRef = useRef<any>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
 
   const PROVIDER_MODELS: Record<Provider, string[]> = {
@@ -261,12 +266,27 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
       const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
       stickToBottomRef.current = distance <= 80; // near bottom counts as "stuck"
       setShowTopFade(el.scrollTop > 8);
+      // Proportional thumb calc
+      const scrollH = el.scrollHeight;
+      const viewH = el.clientHeight;
+      const overflow = scrollH - viewH;
+      if (overflow > 4) {
+        const trackSpace = viewH - FIXED_THUMB_HEIGHT;
+        const ratio = overflow > 0 ? el.scrollTop / overflow : 0;
+        setThumbTop(trackSpace * ratio);
+        if (!showThumb) setShowThumb(true);
+        if (hideThumbTimerRef.current) clearTimeout(hideThumbTimerRef.current);
+        hideThumbTimerRef.current = setTimeout(() => setShowThumb(false), 900);
+      } else {
+        setShowThumb(false);
+      }
     };
     el.addEventListener('scroll', onScroll, { passive: true });
     // run once to initialize state
     onScroll();
     return () => {
       el.removeEventListener('scroll', onScroll);
+      if (hideThumbTimerRef.current) clearTimeout(hideThumbTimerRef.current);
     };
   }, []);
 
@@ -276,16 +296,24 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
     if (!stickToBottomRef.current) return;
 
     const now = performance.now();
-    const isStreaming =
-      thinking || (messages.length > 0 && (messages[messages.length - 1] as any)?.meta?.streaming === true);
+    const isStreaming = thinking || (messages.at(-1) as any)?.meta?.streaming === true;
 
-    const throttleMs = isStreaming ? 120 : 0; // throttle during token stream
+    // During streaming keep immediate to avoid lag; after completion smooth scroll to final position
+    const throttleMs = isStreaming ? 100 : 0;
     if (now - lastScrollAtRef.current < throttleMs) return;
     lastScrollAtRef.current = now;
 
-    requestAnimationFrame(() => {
+    if (isStreaming) {
+      // direct jump (less jank accumulating fractional smoothing while tokens arrive)
       el.scrollTop = el.scrollHeight;
-    });
+    } else {
+      // smooth finalize scroll for mobile-like feel
+      try {
+        el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+      } catch {
+        el.scrollTop = el.scrollHeight;
+      }
+    }
   }, [messages, thinking]);
 
 
@@ -449,22 +477,18 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
         </h3>
       </div>
       {/* Messages */}
-      <div
-        ref={listRef}
-        className="relative flex-1 min-h-0 overflow-auto flex flex-col gap-3 p-0 pt-0 bg-transparent scrollbar-none"
-        // hide webkit scrollbar gutter
-        style={{ scrollbarWidth: 'none' as any, paddingBottom: composerPad }}
-      >
-        {/* Top fade to soften the visual edge when scrolling */}
+      <div className="relative flex-1 min-h-0">
         <div
-          aria-hidden
-          className={`absolute top-0 left-0 right-0 h-8 z-10 pointer-events-none transition-opacity duration-200 ${showTopFade ? 'opacity-100' : 'opacity-0'}`}
+          ref={listRef}
+          className="absolute inset-0 overflow-auto flex flex-col gap-3 p-0 pt-0 bg-transparent scrollbar-none"
+          style={{
+            scrollbarWidth: 'none' as any,
+            paddingBottom: composerPad,
+            WebkitOverflowScrolling: 'touch',
+          }}
         >
-          <div className="h-full bg-gradient-to-b from-white/40 to-transparent dark:from-gray-900/40" />
-        </div>
-        {/* Overlay scrollbar thumb (no gutter) */}
-        {/* Scrollbar thumb removed per request (always hidden) */}
-            {messages.map((m) => (
+          {/* Messages */}
+          {messages.map((m) => (
               <div
                 key={m.id}
                 className={
@@ -489,17 +513,33 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
             )}
           </div>
         ))}
-
-        {/* Show TypingDots only before streaming starts */}
-        {thinking && !(messages.length > 0 && (messages[messages.length - 1] as any)?.meta?.streaming) && (
-          <div className="self-stretch w-full bg-transparent text-gray-900 dark:text-gray-100 px-1 sm:px-2 py-3">
-            <TypingDots />
+          {/* Show TypingDots only before streaming starts */}
+          {thinking && !(messages.length > 0 && (messages[messages.length - 1] as any)?.meta?.streaming) && (
+            <div className="self-stretch w-full bg-transparent text-gray-900 dark:text-gray-100 px-1 sm:px-2 py-3">
+              <TypingDots />
+            </div>
+          )}
+        </div>
+        {/* Top fade overlay (fixed) */}
+        <div
+          aria-hidden
+          className={`pointer-events-none absolute top-0 left-0 right-0 h-8 z-10 transition-opacity duration-200 ${showTopFade ? 'opacity-100' : 'opacity-0'}`}
+        >
+          <div className="h-full bg-gradient-to-b from-white/60 to-transparent dark:from-gray-900/50" />
+        </div>
+        {/* Proportional scrollbar thumb overlay (fixed) */}
+        <div aria-hidden className="pointer-events-none absolute top-0 bottom-0 right-1 sm:right-2 w-2 flex select-none z-10">
+          <div className="relative w-full h-full">
+            <div
+              className={`absolute left-0 right-0 rounded-full bg-gray-400/30 dark:bg-gray-500/30 backdrop-blur-sm transition-opacity duration-300 will-change-transform ${showThumb ? 'opacity-100' : 'opacity-0'}`}
+              style={{ transform: `translateY(${thumbTop}px)`, height: FIXED_THUMB_HEIGHT }}
+            />
           </div>
-        )}
+        </div>
       </div>
 
-      {/* Composer with inline model selector (ChatGPT-style) */}
-  <div className="mt-0 relative sticky bottom-10 z-30" ref={menuRef}>
+    {/* Composer with inline model selector (ChatGPT-style) */}
+  <div className="mt-0 relative sticky bottom-6 z-30" ref={menuRef}>
         <div
           className="flex items-stretch gap-2 p-1.5 rounded-full bg-white/90 dark:bg-gray-800/90 backdrop-blur supports-[backdrop-filter]:bg-white/60 dark:supports-[backdrop-filter]:bg-gray-800/60 border border-gray-200 dark:border-gray-700"
         >
