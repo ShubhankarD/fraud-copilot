@@ -1,6 +1,6 @@
 "use client";
 import React, { useEffect, useState } from "react";
-import { ArrowUpRight, ArrowUpDown, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowUpRight, ChevronLeft, ChevronRight, ChevronUp, ChevronDown } from 'lucide-react';
 import PrioritySelect from "@/components/PrioritySelect";
 import StatusSelect from "@/components/StatusSelect";
 import { api } from "@/lib/api";
@@ -30,9 +30,14 @@ export default function DashboardPage() {
   const [priorityFilter, setPriorityFilter] = useState<"all" | "low" | "medium" | "high">("all");
   const [statusFilter, setStatusFilter] = useState<string | "all">("all");
   const [currentPage, setCurrentPage] = useState<number>(1);
-  // Sorting state: sortKey matches one of the defined sortable logical keys
-  const [sortKey, setSortKey] = useState<null | 'id' | 'merchant' | 'priority' | 'status' | 'assignee' | 'sla'>(null);
-  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
+  // Multi-column sorting: stack of { key, dir } with primary sort at index 0
+  type SortKey = 'id' | 'merchant' | 'priority' | 'status' | 'assignee' | 'sla';
+  const [sortStack, setSortStack] = useState<Array<{ key: SortKey; dir: 'asc' | 'desc' }>>([]);
+  const primarySort = sortStack[0];
+  const primaryKey = primarySort?.key ?? null;
+  const primaryDir = primarySort?.dir ?? 'asc';
+  const isInSortStack = (k: SortKey) => sortStack.some(s => s.key === k);
+  const getSortDir = (k: SortKey) => sortStack.find(s => s.key === k)?.dir ?? null;
   const PAGE_SIZE = 10;
 
   useEffect(() => {
@@ -97,9 +102,9 @@ export default function DashboardPage() {
   const startIndex = filteredCases.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
   const endIndex = Math.min(filteredCases.length, currentPage * PAGE_SIZE);
   // Comparator helper returns ordering for given key & direction. Stable sort achieved by pairing with original index.
-  function compareBy(a: CaseType, b: CaseType, key: NonNullable<typeof sortKey>): number {
+  function compareBy(a: CaseType, b: CaseType, key: SortKey, dir: 'asc' | 'desc'): number {
     // Helper to ensure stable fallbacks
-    const dirMul = sortDir === 'asc' ? 1 : -1;
+    const dirMul = dir === 'asc' ? 1 : -1;
     switch (key) {
       case 'id': {
         const av = (a.alert_id || '').toString();
@@ -137,7 +142,7 @@ export default function DashboardPage() {
         if (aEmpty && bEmpty) return 0;
         if (aEmpty !== bEmpty) {
           // In asc: empty last => aEmpty true => return 1; In desc: empty first => invert by dirMul
-          return aEmpty ? (1 * (sortDir === 'asc' ? 1 : -1)) : (-1 * (sortDir === 'asc' ? 1 : -1));
+          return aEmpty ? (1 * (dir === 'asc' ? 1 : -1)) : (-1 * (dir === 'asc' ? 1 : -1));
         }
         const av = avRaw.toString().toLowerCase();
         const bv = bvRaw.toString().toLowerCase();
@@ -151,7 +156,7 @@ export default function DashboardPage() {
         const bEmpty = bvRaw == null;
         if (aEmpty && bEmpty) return 0;
         if (aEmpty !== bEmpty) {
-          return aEmpty ? (1 * (sortDir === 'asc' ? 1 : -1)) : (-1 * (sortDir === 'asc' ? 1 : -1));
+          return aEmpty ? (1 * (dir === 'asc' ? 1 : -1)) : (-1 * (dir === 'asc' ? 1 : -1));
         }
   const av = Number(avRaw);
   const bv = Number(bvRaw); /* ensure numeric */
@@ -160,38 +165,43 @@ export default function DashboardPage() {
       }
     }
   }
-
   const sortedCases = React.useMemo(() => {
-    if (!sortKey) return filteredCases;
-    // Stable sort by decorating with original index
+    if (!sortStack || sortStack.length === 0) return filteredCases;
+    // Stable sort by decorating with original index and applying the stack in order
     return filteredCases
       .map((c, i) => ({ c, i }))
       .sort((x, y) => {
-        const primary = compareBy(x.c, y.c, sortKey);
-        if (primary !== 0) return primary;
-        // Stable tie-breaker by original index
+        for (const s of sortStack) {
+          const res = compareBy(x.c, y.c, s.key, s.dir);
+          if (res !== 0) return res;
+        }
+        // Stable tie-breaker
         return x.i - y.i;
       })
       .map(x => x.c);
-  }, [filteredCases, sortKey, sortDir]);
+  }, [filteredCases, sortStack]);
 
   const paginatedCases = sortedCases.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
-  function toggleSort(key: NonNullable<typeof sortKey>) {
-    if (sortKey !== key) {
-      setSortKey(key);
-      setSortDir('asc');
-    } else if (sortDir === 'asc') {
-      setSortDir('desc');
+  function toggleSort(key: SortKey) {
+    const idx = sortStack.findIndex(s => s.key === key);
+    if (idx === -1) {
+      // not present: make primary ascending
+      setSortStack(prev => [{ key, dir: 'asc' }, ...prev.filter(s => s.key !== key)]);
     } else {
-      // third click clears sorting
-      setSortKey(null);
-      setSortDir('asc');
+      const existing = sortStack[idx];
+      if (existing.dir === 'asc') {
+        // flip to desc and move to front
+        setSortStack(prev => [{ key, dir: 'desc' }, ...prev.filter(s => s.key !== key)]);
+      } else {
+        // desc -> remove from stack (third click clears)
+        setSortStack(prev => prev.filter(s => s.key !== key));
+      }
     }
   }
 
   // Reset to first page when sort changes
-  useEffect(() => { setCurrentPage(1); }, [sortKey, sortDir]);
+  useEffect(() => { setCurrentPage(1); }, [sortStack]);
 
   function applyCardFilter(card: string) {
     if (card === "high") setPriorityFilter("high");
@@ -346,106 +356,112 @@ export default function DashboardPage() {
                             <table className="w-full table-auto">
                               <thead className="sticky top-0 bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm">
                                 <tr>
-                                  <th className="text-left px-6 py-3 text-sm font-medium text-gray-600 dark:text-gray-300" aria-sort={sortKey === 'id' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                                  <th className="text-center px-6 py-3 text-sm font-medium text-gray-600 dark:text-gray-300" aria-sort={primaryKey === 'id' ? (primaryDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
                                     <button
                                       type="button"
                                       aria-label="Sort by Alert ID"
                                       onClick={() => toggleSort('id')}
-                                      className="group inline-flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                                      className="group inline-flex w-full items-center justify-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                                     >
                                       <span>Alert ID</span>
-                                      <ArrowUpDown
-                                        className={`w-4 h-4 text-gray-400 transition-transform group-hover:text-gray-600 dark:group-hover:text-gray-200 ${sortKey === 'id' ? 'opacity-100' : 'opacity-60'} ${sortKey === 'id' && sortDir === 'desc' ? 'rotate-180' : ''}`}
-                                        aria-hidden
-                                      />
+                                      {/* chevron appears only when actively sorted */}
+                                      {getSortDir('id') === 'asc' ? (
+                                        <ChevronUp className="w-4 h-4 text-gray-700 dark:text-gray-100" aria-hidden />
+                                      ) : getSortDir('id') === 'desc' ? (
+                                        <ChevronDown className="w-4 h-4 text-gray-700 dark:text-gray-100" aria-hidden />
+                                      ) : null}
                                       <span className="sr-only">Toggle sort</span>
                                     </button>
                                   </th>
-                                  <th className="text-left px-6 py-3 text-sm font-medium text-gray-600 dark:text-gray-300" aria-sort={sortKey === 'merchant' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                                  <th className="text-center px-6 py-3 text-sm font-medium text-gray-600 dark:text-gray-300" aria-sort={primaryKey === 'merchant' ? (primaryDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
                                     <button
                                       type="button"
                                       aria-label="Sort by Merchant"
                                       onClick={() => toggleSort('merchant')}
-                                      className="group inline-flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                                      className="group inline-flex w-full items-center justify-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                                     >
                                       <span>Merchant</span>
-                                      <ArrowUpDown
-                                        className={`w-4 h-4 text-gray-400 transition-transform group-hover:text-gray-600 dark:group-hover:text-gray-200 ${sortKey === 'merchant' ? 'opacity-100' : 'opacity-60'} ${sortKey === 'merchant' && sortDir === 'desc' ? 'rotate-180' : ''}`}
-                                        aria-hidden
-                                      />
+                                      {getSortDir('merchant') === 'asc' ? (
+                                        <ChevronUp className="w-4 h-4 text-gray-700 dark:text-gray-100" aria-hidden />
+                                      ) : getSortDir('merchant') === 'desc' ? (
+                                        <ChevronDown className="w-4 h-4 text-gray-700 dark:text-gray-100" aria-hidden />
+                                      ) : null}
                                       <span className="sr-only">Toggle sort</span>
                                     </button>
                                   </th>
-                                  <th className="text-left px-6 py-3 text-sm font-medium text-gray-600 dark:text-gray-300" aria-sort={sortKey === 'priority' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                                  <th className="text-center px-6 py-3 text-sm font-medium text-gray-600 dark:text-gray-300" aria-sort={primaryKey === 'priority' ? (primaryDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
                                     <button
                                       type="button"
                                       aria-label="Sort by Priority"
                                       onClick={() => toggleSort('priority')}
-                                      className="group inline-flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                                      className="group inline-flex w-full items-center justify-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                                     >
                                       <span>Priority</span>
-                                      <ArrowUpDown
-                                        className={`w-4 h-4 text-gray-400 transition-transform group-hover:text-gray-600 dark:group-hover:text-gray-200 ${sortKey === 'priority' ? 'opacity-100' : 'opacity-60'} ${sortKey === 'priority' && sortDir === 'desc' ? 'rotate-180' : ''}`}
-                                        aria-hidden
-                                      />
+                                      {getSortDir('priority') === 'asc' ? (
+                                        <ChevronUp className="w-4 h-4 text-gray-700 dark:text-gray-100" aria-hidden />
+                                      ) : getSortDir('priority') === 'desc' ? (
+                                        <ChevronDown className="w-4 h-4 text-gray-700 dark:text-gray-100" aria-hidden />
+                                      ) : null}
                                       <span className="sr-only">Toggle sort</span>
                                     </button>
                                   </th>
-                                  <th className="text-left px-6 py-3 text-sm font-medium text-gray-600 dark:text-gray-300" aria-sort={sortKey === 'status' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                                  <th className="text-center px-6 py-3 text-sm font-medium text-gray-600 dark:text-gray-300" aria-sort={primaryKey === 'status' ? (primaryDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
                                     <button
                                       type="button"
                                       aria-label="Sort by Status"
                                       onClick={() => toggleSort('status')}
-                                      className="group inline-flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                                      className="group inline-flex w-full items-center justify-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                                     >
                                       <span>Status</span>
-                                      <ArrowUpDown
-                                        className={`w-4 h-4 text-gray-400 transition-transform group-hover:text-gray-600 dark:group-hover:text-gray-200 ${sortKey === 'status' ? 'opacity-100' : 'opacity-60'} ${sortKey === 'status' && sortDir === 'desc' ? 'rotate-180' : ''}`}
-                                        aria-hidden
-                                      />
+                                      {getSortDir('status') === 'asc' ? (
+                                        <ChevronUp className="w-4 h-4 text-gray-700 dark:text-gray-100" aria-hidden />
+                                      ) : getSortDir('status') === 'desc' ? (
+                                        <ChevronDown className="w-4 h-4 text-gray-700 dark:text-gray-100" aria-hidden />
+                                      ) : null}
                                       <span className="sr-only">Toggle sort</span>
                                     </button>
                                   </th>
-                                  <th className="text-left px-6 py-3 text-sm font-medium text-gray-600 dark:text-gray-300" aria-sort={sortKey === 'sla' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                                  <th className="text-center px-6 py-3 text-sm font-medium text-gray-600 dark:text-gray-300" aria-sort={primaryKey === 'sla' ? (primaryDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
                                     <button
                                       type="button"
                                       aria-label="Sort by SLA"
                                       onClick={() => toggleSort('sla')}
-                                      className="group inline-flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                                      className="group inline-flex w-full items-center justify-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                                     >
                                       <span>SLA (hrs)</span>
-                                      <ArrowUpDown
-                                        className={`w-4 h-4 text-gray-400 transition-transform group-hover:text-gray-600 dark:group-hover:text-gray-200 ${sortKey === 'sla' ? 'opacity-100' : 'opacity-60'} ${sortKey === 'sla' && sortDir === 'desc' ? 'rotate-180' : ''}`}
-                                        aria-hidden
-                                      />
+                                      {getSortDir('sla') === 'asc' ? (
+                                        <ChevronUp className="w-4 h-4 text-gray-700 dark:text-gray-100" aria-hidden />
+                                      ) : getSortDir('sla') === 'desc' ? (
+                                        <ChevronDown className="w-4 h-4 text-gray-700 dark:text-gray-100" aria-hidden />
+                                      ) : null}
                                       <span className="sr-only">Toggle sort</span>
                                     </button>
                                   </th>
-                                  <th className="px-6 py-3 text-sm font-medium text-gray-600 dark:text-gray-300 text-right w-28">Open in Copilot</th>
+                                  <th className="px-6 py-3 text-sm font-medium text-gray-600 dark:text-gray-300 text-center w-28">Copilot</th>
                                 </tr>
                               </thead>
                               <tbody>
                                 {paginatedCases.map((c: CaseType, idx) => (
                                   <tr key={c.alert_id} className={`border-t transition-colors hover:bg-gray-50 dark:hover:bg-gray-800 ${idx % 2 === 0 ? 'bg-white dark:bg-gray-900' : 'bg-gray-50 dark:bg-gray-800/40'}`}>
-                                    <td className="px-6 py-3 align-middle text-sm text-gray-700 dark:text-gray-300">{c.alert_id}</td>
-                                    <td className="px-6 py-3 align-middle text-sm font-medium text-gray-700 dark:text-gray-300">{c.customer_name || c.merchant || '—'}</td>
-                                    <td className="px-6 py-3 align-middle text-sm">
+                                    <td className="px-6 py-3 align-middle text-sm text-center text-gray-700 dark:text-gray-300">{c.alert_id}</td>
+                                    <td className="px-6 py-3 align-middle text-sm font-medium text-center text-gray-700 dark:text-gray-300">{c.customer_name || c.merchant || '—'}</td>
+                                    <td className="px-6 py-3 align-middle text-sm text-center">
                                       <span className={getPriorityColor(c.priority || c.severity)}>{(c.priority || c.severity || '—').toString()}</span>
                                     </td>
-                                    <td className="px-6 py-3 align-middle text-sm text-gray-700 dark:text-gray-300">{c.status || 'open'}</td>
-                                    <td className="px-6 py-3 align-middle text-sm text-gray-700 dark:text-gray-300">
+                                    <td className="px-6 py-3 align-middle text-sm text-center text-gray-700 dark:text-gray-300">{c.status || 'open'}</td>
+                                    <td className="px-6 py-3 align-middle text-sm text-center text-gray-700 dark:text-gray-300">
                                       <span className={getSLAColor(c.sla_target_hours)}>{c.sla_target_hours != null ? c.sla_target_hours : '—'}</span>
                                     </td>
-                                    <td className="px-6 py-3 align-middle text-right">
+                                    <td className="px-6 py-3 align-middle text-center">
                                       <a
                                         href={`/?alert=${encodeURIComponent(c.alert_id)}`}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        title="Open in Copilot"
-                                        aria-label="Open in Copilot"
+                                        title="Copilot"
+                                        aria-label="Copilot"
                                         className="inline-flex items-center justify-center h-9 w-9 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                                       >
-                                        <span className="sr-only">Open in Copilot</span>
+                                        <span className="sr-only">Copilot</span>
                                         <ArrowUpRight className="w-4 h-4 text-gray-700 dark:text-gray-100" />
                                       </a>
                                     </td>
@@ -469,11 +485,11 @@ export default function DashboardPage() {
                                       href={`/?alert=${encodeURIComponent(c.alert_id)}`}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      title="Open in Copilot"
-                                      aria-label="Open in Copilot"
+                                      title="Copilot"
+                                      aria-label="Copilot"
                                       className="inline-flex items-center justify-center h-9 w-9 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                                     >
-                                      <span className="sr-only">Open in Copilot</span>
+                                      <span className="sr-only">Copilot</span>
                                       <ArrowUpRight className="w-4 h-4 text-gray-700 dark:text-gray-100" />
                                     </a>
                                   </div>
