@@ -30,7 +30,7 @@ export default function DashboardPage() {
   const [priorityFilter, setPriorityFilter] = useState<"all" | "low" | "medium" | "high">("all");
   const [statusFilter, setStatusFilter] = useState<string | "all">("all");
   const [currentPage, setCurrentPage] = useState<number>(1);
-  // Multi-column sorting: stack of { key, dir } with primary sort at index 0
+  // Single-column sorting: primary sort only (stack holds at most one { key, dir })
   type SortKey = 'id' | 'merchant' | 'priority' | 'status' | 'assignee' | 'sla';
   const visibleColumns: SortKey[] = React.useMemo(() => ['id', 'merchant', 'priority', 'status', 'sla'], []);
   const [sortStack, setSortStack] = useState<Array<{ key: SortKey; dir: 'asc' | 'desc' }>>([]);
@@ -72,21 +72,21 @@ export default function DashboardPage() {
     try {
       const url = new URL(window.location.href);
       const fromUrl = parseSortParam(url.searchParams.get('sort') || undefined);
-      if (fromUrl) {
-        setSortStack(fromUrl);
+      if (fromUrl && fromUrl.length > 0) {
+        setSortStack(fromUrl.slice(0, 1));
         return;
       }
       const fromStorageRaw = localStorage.getItem('dashboardSort');
       const fromStorage = parseSortParam(fromStorageRaw || undefined);
-      if (fromStorage) {
-        setSortStack(fromStorage);
+      if (fromStorage && fromStorage.length > 0) {
+        setSortStack(fromStorage.slice(0, 1));
         return;
       }
     } catch (e) {
       // ignore
     }
-  // default: no sort selected so icons only appear after a click
-  setSortStack([]);
+    // default: no sort selected so icons only appear after a click
+    setSortStack([]);
   }, [parseSortParam, visibleColumns]);
   const PAGE_SIZE = 10;
 
@@ -239,21 +239,14 @@ export default function DashboardPage() {
 
   function toggleSort(key: SortKey) {
     setSortStack(prev => {
-      const idx = prev.findIndex(s => s.key === key);
-      // If key is primary, toggle dir
-      if (idx === 0) {
-        const cur = prev[0];
+      const cur = prev[0];
+      if (cur && cur.key === key) {
+        // toggle direction
         const flipped: 'asc' | 'desc' = cur.dir === 'asc' ? 'desc' : 'asc';
-        return [{ key, dir: flipped }, ...prev.slice(1)];
+        return [{ key, dir: flipped }];
       }
-      // If key exists but not primary, move it to front keeping its dir
-      if (idx > 0) {
-        const existing = prev[idx];
-        const remaining = prev.filter(s => s.key !== key);
-        return [{ key: existing.key, dir: existing.dir }, ...remaining];
-      }
-      // If key not in stack, add to front with asc, keep rest as tiebreakers
-      return [{ key, dir: 'asc' }, ...prev];
+      // set new primary sort
+      return [{ key, dir: 'asc' }];
     });
   }
 
@@ -418,11 +411,12 @@ export default function DashboardPage() {
                               <thead className="sticky top-0 bg-transparent dark:bg-transparent">
                                 <tr>
                                   <th className="text-left px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-300" aria-sort={getSortIndex('id') >= 0 ? (getSortDir('id') === 'asc' ? 'ascending' : 'descending') : 'none'}>
-                                    <button
-                                      type="button"
-                                      aria-label="Sort by Alert ID"
+                                    <div
+                                      role="button"
+                                      tabIndex={0}
                                       onClick={() => toggleSort('id')}
-                                      className="w-full h-full text-left px-1 py-1 flex items-center justify-between gap-2 hover:bg-gray-50 dark:hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSort('id'); } }}
+                                      className="w-full h-full text-left px-1 py-1 flex items-center justify-between gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 cursor-pointer"
                                     >
                                       <span className="ml-1">Alert ID</span>
                                       {getSortIndex('id') >= 0 ? (
@@ -433,14 +427,15 @@ export default function DashboardPage() {
                                         )
                                       ) : null}
                                       <span className="sr-only">Toggle sort</span>
-                                    </button>
+                                    </div>
                                   </th>
                                   <th className="text-left px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-300" aria-sort={getSortIndex('merchant') >= 0 ? (getSortDir('merchant') === 'asc' ? 'ascending' : 'descending') : 'none'}>
-                                    <button
-                                      type="button"
-                                      aria-label="Sort by Merchant"
+                                    <div
+                                      role="button"
+                                      tabIndex={0}
                                       onClick={() => toggleSort('merchant')}
-                                      className="w-full h-full text-left px-1 py-1 flex items-center justify-between gap-2 hover:bg-gray-50 dark:hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSort('merchant'); } }}
+                                      className="w-full h-full text-left px-1 py-1 flex items-center justify-between gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 cursor-pointer"
                                     >
                                       <span className="ml-1">Merchant</span>
                                       {getSortIndex('merchant') >= 0 ? (
@@ -451,14 +446,15 @@ export default function DashboardPage() {
                                         )
                                       ) : null}
                                       <span className="sr-only">Toggle sort</span>
-                                    </button>
+                                    </div>
                                   </th>
                                   <th className="text-left px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-300" aria-sort={getSortIndex('priority') >= 0 ? (getSortDir('priority') === 'asc' ? 'ascending' : 'descending') : 'none'}>
-                                    <button
-                                      type="button"
-                                      aria-label="Sort by Priority"
+                                    <div
+                                      role="button"
+                                      tabIndex={0}
                                       onClick={() => toggleSort('priority')}
-                                      className="w-full h-full text-left px-1 py-1 flex items-center justify-between gap-2 hover:bg-gray-50 dark:hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSort('priority'); } }}
+                                      className="w-full h-full text-left px-1 py-1 flex items-center justify-between gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 cursor-pointer"
                                     >
                                       <span className="ml-1">Priority</span>
                                       {getSortIndex('priority') >= 0 ? (
@@ -469,14 +465,15 @@ export default function DashboardPage() {
                                         )
                                       ) : null}
                                       <span className="sr-only">Toggle sort</span>
-                                    </button>
+                                    </div>
                                   </th>
                                   <th className="text-left px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-300" aria-sort={getSortIndex('status') >= 0 ? (getSortDir('status') === 'asc' ? 'ascending' : 'descending') : 'none'}>
-                                    <button
-                                      type="button"
-                                      aria-label="Sort by Status"
+                                    <div
+                                      role="button"
+                                      tabIndex={0}
                                       onClick={() => toggleSort('status')}
-                                      className="w-full h-full text-left px-1 py-1 flex items-center justify-between gap-2 hover:bg-gray-50 dark:hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSort('status'); } }}
+                                      className="w-full h-full text-left px-1 py-1 flex items-center justify-between gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 cursor-pointer"
                                     >
                                       <span className="ml-1">Status</span>
                                       {getSortIndex('status') >= 0 ? (
@@ -487,14 +484,15 @@ export default function DashboardPage() {
                                         )
                                       ) : null}
                                       <span className="sr-only">Toggle sort</span>
-                                    </button>
+                                    </div>
                                   </th>
                                   <th className="text-left px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-300" aria-sort={getSortIndex('sla') >= 0 ? (getSortDir('sla') === 'asc' ? 'ascending' : 'descending') : 'none'}>
-                                    <button
-                                      type="button"
-                                      aria-label="Sort by SLA"
+                                    <div
+                                      role="button"
+                                      tabIndex={0}
                                       onClick={() => toggleSort('sla')}
-                                      className="w-full h-full text-left px-1 py-1 flex items-center justify-between gap-2 hover:bg-gray-50 dark:hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSort('sla'); } }}
+                                      className="w-full h-full text-left px-1 py-1 flex items-center justify-between gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 cursor-pointer"
                                     >
                                       <span className="ml-1">SLA (hrs)</span>
                                       {getSortIndex('sla') >= 0 ? (
@@ -505,7 +503,7 @@ export default function DashboardPage() {
                                         )
                                       ) : null}
                                       <span className="sr-only">Toggle sort</span>
-                                    </button>
+                                    </div>
                                   </th>
                                   <th className="px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-300 text-left w-28">Copilot</th>
                                 </tr>
