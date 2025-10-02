@@ -1,4 +1,4 @@
-export type Provider = 'heuristic' | 'openai' | 'ollama';
+export type Provider = 'openai' | 'ollama';
 export type Task = 'summarize' | 'next_best_action' | 'explain_score' | 'draft_sar' | 'compliance_checklist';
 export interface CaseRow {
   // New primary identifier for alerts. Keep case_id for backwards compatibility.
@@ -35,7 +35,7 @@ export interface Message {
 }
 
 export interface StatusMeta {
-  mode: 'Heuristic' | 'Ollama' | 'OpenAI';
+  mode: 'Ollama' | 'OpenAI';
   model?: string;
   streaming: boolean;
   connected?: boolean;

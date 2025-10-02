@@ -179,7 +179,7 @@ def _compose_prompt(task: str, label: str, row: dict,
 
 # ---------- Request models ----------
 class GenerateBody(BaseModel):
-    provider: Optional[str] = "heuristic"
+    provider: Optional[str] = "ollama"
     model: Optional[str] = ""
     task: str
     # Accept alert_id primarily; fall back to case_id for backwards compatibility
@@ -191,7 +191,7 @@ class GenerateBody(BaseModel):
     greeted: Optional[bool] = None
 
 class StreamBody(BaseModel):
-    provider: Optional[str] = "heuristic"
+    provider: Optional[str] = "ollama"
     model: Optional[str] = ""
     task: str = "free_chat"
     alert_id: Optional[str] = None
@@ -204,7 +204,7 @@ class StreamBody(BaseModel):
 
 @app.get("/health")
 def health():
-    return {"ok": True, "providers": ["heuristic","ollama","openai"], "cases": len(case_store.load())}
+    return {"ok": True, "providers": ["ollama","openai"], "cases": len(case_store.load())}
 
 @app.get("/cases")
 def get_cases(product: Optional[str] = None, channel: Optional[str] = None, limit: int = 200):

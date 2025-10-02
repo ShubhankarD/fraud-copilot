@@ -48,13 +48,11 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
   const abortControllerRef = useRef<AbortController | null>(null);
 
   const PROVIDER_MODELS: Record<Provider, string[]> = {
-    heuristic: [],
     ollama: ['llama3:8b', 'llama3:70b', 'mistral:7b'],
     openai: ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-mini'],
   };
 
   const providerLabel: Record<Provider, string> = {
-    heuristic: 'Heuristic',
     ollama: 'Ollama',
     openai: 'OpenAI',
   };
