@@ -150,36 +150,52 @@ function AppShell() {
         <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] gap-8 items-start">
           {/* Left column */}
           <div className="space-y-8">
-            {/* KPI Row */}
+            {/* KPI Row: case-specific metrics */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              <div className="p-4 rounded-2xl bg-white shadow-sm flex items-center gap-3 dark:bg-gray-800/80">
-                <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center text-blue-700 dark:bg-blue-900/30">📥</div>
-                <div>
-                  <div className="text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400">Assigned</div>
-                  <div className="text-lg font-semibold">{totalAssigned}</div>
-                </div>
-              </div>
-              <div className="p-4 rounded-2xl bg-white shadow-sm flex items-center gap-3 dark:bg-gray-800/80">
-                <div className="w-10 h-10 rounded-lg bg-rose-100 flex items-center justify-center text-rose-700 dark:bg-rose-900/30">🔥</div>
-                <div>
-                  <div className="text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400">High Priority</div>
-                  <div className="text-lg font-semibold text-rose-700">{highPriority}</div>
-                </div>
-              </div>
-              <div className="p-4 rounded-2xl bg-white shadow-sm flex items-center gap-3 dark:bg-gray-800/80">
-                <div className="w-10 h-10 rounded-lg bg-amber-200 flex items-center justify-center text-amber-800 dark:bg-amber-900/30">⏳</div>
-                <div>
-                  <div className="text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400">Pending</div>
-                  <div className="text-lg font-semibold text-amber-800">{pendingActions}</div>
-                </div>
-              </div>
-              <div className="p-4 rounded-2xl bg-white shadow-sm flex items-center gap-3 dark:bg-gray-800/80">
-                <div className="w-10 h-10 rounded-lg bg-emerald-100 flex items-center justify-center text-emerald-800 dark:bg-emerald-900/30">✅</div>
-                <div>
-                  <div className="text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400">Closed</div>
-                  <div className="text-lg font-semibold text-emerald-800">{closedThisWeek}</div>
-                </div>
-              </div>
+              {/* Fraud Score */}
+              <CaseMetricCard
+                label="Fraud Score"
+                icon="🧪"
+                value={selected?.fraud_score != null ? String(selected.fraud_score) : '—'}
+                tone={(() => {
+                  const fs = selected?.fraud_score;
+                  if (fs == null) return 'neutral';
+                  if (fs >= 75) return 'high';
+                  if (fs >= 40) return 'medium';
+                  return 'low';
+                })()}
+                subtitle={selected?.fraud_score != null ? ((fs:number)=> fs>=75? 'High Risk': fs>=40? 'Elevated':'Low Risk')(selected.fraud_score) : undefined}
+              />
+              {/* Prior Disputes */}
+              <CaseMetricCard
+                label="Prior Disputes"
+                icon="🗂️"
+                value={selected?.prior_disputes != null ? String(selected.prior_disputes) : '—'}
+                subtitle={selected?.tenure_days != null ? `Tenure: ${selected.tenure_days}d` : undefined}
+                tone={(() => {
+                  const pd = selected?.prior_disputes;
+                  if (pd == null) return 'neutral';
+                  if (pd >= 5) return 'high';
+                  if (pd >= 2) return 'medium';
+                  return 'low';
+                })()}
+                title={selected?.prior_disputes != null ? `${selected.prior_disputes} prior disputes` : ''}
+              />
+              {/* Customer Sector */}
+              <CaseMetricCard
+                label="Product"
+                icon="🛒"
+                value={selected?.product || '—'}
+                subtitle={selected?.channel ? `Channel: ${selected.channel}` : undefined}
+              />
+              {/* Dollar Amount */}
+              <CaseMetricCard
+                label="Amount (USD)"
+                icon="💵"
+                value={selected?.amount_usd != null ? selected.amount_usd.toLocaleString(undefined, { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }) : '—'}
+                subtitle={selected?.txn_country ? selected.txn_country : undefined}
+                tone={selected?.amount_usd != null ? (selected.amount_usd >= 10000 ? 'high' : selected.amount_usd >= 2500 ? 'medium' : 'low') : 'neutral'}
+              />
             </div>
 
             {/* Provider / Model Controls */}
@@ -249,5 +265,47 @@ function AppShell() {
         </div>
       </div>
     </PageLayout>
+  );
+}
+
+// Lightweight metric card component (local to this page)
+type MetricTone = 'high' | 'medium' | 'low' | 'neutral';
+function CaseMetricCard({
+  label,
+  value,
+  icon,
+  subtitle,
+  tone = 'neutral',
+  title,
+}: {
+  label: string;
+  value: string;
+  icon: string;
+  subtitle?: string;
+  tone?: MetricTone;
+  title?: string;
+}) {
+  const toneClasses: Record<MetricTone, string> = {
+    high: 'bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300',
+    medium: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
+    low: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300',
+    neutral: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300',
+  };
+  // Dynamic font scaling thresholds by character length
+  const len = value ? value.length : 0;
+  let sizeClass = 'text-lg';
+  if (len > 28) sizeClass = 'text-xs';
+  else if (len > 22) sizeClass = 'text-sm';
+  else if (len > 16) sizeClass = 'text-base';
+  // Keep single line but shrink; if still overflows, allow fade with truncate
+  return (
+    <div className="p-4 rounded-2xl bg-white shadow-sm flex items-center gap-3 dark:bg-gray-800/80" title={title || value}>
+      <div className={`w-10 h-10 rounded-lg flex items-center justify-center text-lg font-medium ${toneClasses[tone]}`}>{icon}</div>
+      <div className="min-w-0 flex-1">
+        <div className="text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400">{label}</div>
+        <div className={`font-semibold leading-snug ${sizeClass} truncate`}>{value}</div>
+        {subtitle && <div className="text-[11px] mt-0.5 text-gray-500 dark:text-gray-400 truncate">{subtitle}</div>}
+      </div>
+    </div>
   );
 }
