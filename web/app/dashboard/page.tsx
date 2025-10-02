@@ -121,7 +121,8 @@ export default function DashboardPage() {
   // This allows statusFilter to match values like 'Pending Review', 'pending-review', 'in_review', etc.
   const normalizeStatus = (s?: string): 'open' | 'pending_review' | 'closed' | 'unknown' => {
     const raw = (s || '').toString().toLowerCase().trim();
-    if (!raw) return 'unknown';
+    // Treat missing/empty backend status as 'open' (UI displays empty as Open elsewhere)
+    if (!raw) return 'open';
     if (raw.includes('closed') || raw.includes('resolved') || raw.includes('complete')) return 'closed';
     if (raw.includes('pending') || raw.includes('review') || raw.includes('in_review') || raw.includes('under review') || raw.includes('under_review')) return 'pending_review';
     if (raw.includes('open') || raw.includes('new') || raw.includes('active')) return 'open';
