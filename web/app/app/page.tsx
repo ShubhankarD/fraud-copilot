@@ -5,7 +5,7 @@ import ChatWindow, { ChatWindowHandle } from '../../components/ChatWindow';
 import HeaderBar from '../../components/HeaderBar';
 import PageLayout from '../../components/PageLayout';
 import { CaseRow, Provider, Task, Message } from '../../lib/types';
-import QuickActions from '../../components/QucikAction';
+import QuickActions from '../../components/QuickActions';
 import { useRequireAuth } from '@/lib/useRequireAuth';
 import { logout as apiLogout, me as apiMe } from '@/lib/auth';
 import { useRouter, useSearchParams } from 'next/navigation';
