@@ -66,7 +66,10 @@ export default function QuickActions({ onRun }: Props) {
             hover:bg-blue-50 hover:border-blue-400 hover:text-blue-700
             dark:bg-gray-800 dark:text-gray-200 dark:border-gray-700
             dark:hover:bg-gray-700 dark:hover:text-blue-300
-            transition-colors
+            transition-all duration-200 ease-out
+            hover:shadow-lg hover:-translate-y-1 active:scale-[0.96] active:shadow-sm
+            focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500
+            will-change-transform
           "
         >
           <Ico />
