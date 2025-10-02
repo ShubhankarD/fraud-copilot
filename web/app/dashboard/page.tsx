@@ -410,14 +410,15 @@ export default function DashboardPage() {
                             <table className="w-full table-auto border-separate border-spacing-y-4">
                               <thead className="sticky top-0 bg-transparent dark:bg-transparent">
                                 <tr>
-                                  <th className="text-left px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-300" aria-sort={getSortIndex('id') >= 0 ? (getSortDir('id') === 'asc' ? 'ascending' : 'descending') : 'none'}>
-                                    <div
-                                      role="button"
-                                      tabIndex={0}
-                                      onClick={() => toggleSort('id')}
-                                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSort('id'); } }}
-                                      className="w-full h-full text-left px-1 py-1 flex items-center justify-between gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 cursor-pointer"
-                                    >
+                                  <th
+                                    role="button"
+                                    tabIndex={0}
+                                    onClick={() => toggleSort('id')}
+                                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSort('id'); } }}
+                                    className="text-left px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-300 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                                    aria-sort={getSortIndex('id') >= 0 ? (getSortDir('id') === 'asc' ? 'ascending' : 'descending') : 'none'}
+                                  >
+                                    <div className="w-full h-full text-left px-1 py-1 flex items-center justify-between gap-2">
                                       <span className="ml-1">Alert ID</span>
                                       {getSortIndex('id') >= 0 ? (
                                         getSortDir('id') === 'asc' ? (
@@ -429,14 +430,15 @@ export default function DashboardPage() {
                                       <span className="sr-only">Toggle sort</span>
                                     </div>
                                   </th>
-                                  <th className="text-left px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-300" aria-sort={getSortIndex('merchant') >= 0 ? (getSortDir('merchant') === 'asc' ? 'ascending' : 'descending') : 'none'}>
-                                    <div
-                                      role="button"
-                                      tabIndex={0}
-                                      onClick={() => toggleSort('merchant')}
-                                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSort('merchant'); } }}
-                                      className="w-full h-full text-left px-1 py-1 flex items-center justify-between gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 cursor-pointer"
-                                    >
+                                  <th
+                                    role="button"
+                                    tabIndex={0}
+                                    onClick={() => toggleSort('merchant')}
+                                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSort('merchant'); } }}
+                                    className="text-left px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-300 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                                    aria-sort={getSortIndex('merchant') >= 0 ? (getSortDir('merchant') === 'asc' ? 'ascending' : 'descending') : 'none'}
+                                  >
+                                    <div className="w-full h-full text-left px-1 py-1 flex items-center justify-between gap-2">
                                       <span className="ml-1">Merchant</span>
                                       {getSortIndex('merchant') >= 0 ? (
                                         getSortDir('merchant') === 'asc' ? (
@@ -448,14 +450,15 @@ export default function DashboardPage() {
                                       <span className="sr-only">Toggle sort</span>
                                     </div>
                                   </th>
-                                  <th className="text-left px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-300" aria-sort={getSortIndex('priority') >= 0 ? (getSortDir('priority') === 'asc' ? 'ascending' : 'descending') : 'none'}>
-                                    <div
-                                      role="button"
-                                      tabIndex={0}
-                                      onClick={() => toggleSort('priority')}
-                                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSort('priority'); } }}
-                                      className="w-full h-full text-left px-1 py-1 flex items-center justify-between gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 cursor-pointer"
-                                    >
+                                  <th
+                                    role="button"
+                                    tabIndex={0}
+                                    onClick={() => toggleSort('priority')}
+                                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSort('priority'); } }}
+                                    className="text-left px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-300 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                                    aria-sort={getSortIndex('priority') >= 0 ? (getSortDir('priority') === 'asc' ? 'ascending' : 'descending') : 'none'}
+                                  >
+                                    <div className="w-full h-full text-left px-1 py-1 flex items-center justify-between gap-2">
                                       <span className="ml-1">Priority</span>
                                       {getSortIndex('priority') >= 0 ? (
                                         getSortDir('priority') === 'asc' ? (
@@ -467,14 +470,15 @@ export default function DashboardPage() {
                                       <span className="sr-only">Toggle sort</span>
                                     </div>
                                   </th>
-                                  <th className="text-left px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-300" aria-sort={getSortIndex('status') >= 0 ? (getSortDir('status') === 'asc' ? 'ascending' : 'descending') : 'none'}>
-                                    <div
-                                      role="button"
-                                      tabIndex={0}
-                                      onClick={() => toggleSort('status')}
-                                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSort('status'); } }}
-                                      className="w-full h-full text-left px-1 py-1 flex items-center justify-between gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 cursor-pointer"
-                                    >
+                                  <th
+                                    role="button"
+                                    tabIndex={0}
+                                    onClick={() => toggleSort('status')}
+                                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSort('status'); } }}
+                                    className="text-left px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-300 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                                    aria-sort={getSortIndex('status') >= 0 ? (getSortDir('status') === 'asc' ? 'ascending' : 'descending') : 'none'}
+                                  >
+                                    <div className="w-full h-full text-left px-1 py-1 flex items-center justify-between gap-2">
                                       <span className="ml-1">Status</span>
                                       {getSortIndex('status') >= 0 ? (
                                         getSortDir('status') === 'asc' ? (
@@ -486,14 +490,15 @@ export default function DashboardPage() {
                                       <span className="sr-only">Toggle sort</span>
                                     </div>
                                   </th>
-                                  <th className="text-left px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-300" aria-sort={getSortIndex('sla') >= 0 ? (getSortDir('sla') === 'asc' ? 'ascending' : 'descending') : 'none'}>
-                                    <div
-                                      role="button"
-                                      tabIndex={0}
-                                      onClick={() => toggleSort('sla')}
-                                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSort('sla'); } }}
-                                      className="w-full h-full text-left px-1 py-1 flex items-center justify-between gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 cursor-pointer"
-                                    >
+                                  <th
+                                    role="button"
+                                    tabIndex={0}
+                                    onClick={() => toggleSort('sla')}
+                                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSort('sla'); } }}
+                                    className="text-left px-3 py-2 text-sm font-medium text-gray-600 dark:text-gray-300 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                                    aria-sort={getSortIndex('sla') >= 0 ? (getSortDir('sla') === 'asc' ? 'ascending' : 'descending') : 'none'}
+                                  >
+                                    <div className="w-full h-full text-left px-1 py-1 flex items-center justify-between gap-2">
                                       <span className="ml-1">SLA (hrs)</span>
                                       {getSortIndex('sla') >= 0 ? (
                                         getSortDir('sla') === 'asc' ? (
