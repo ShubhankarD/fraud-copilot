@@ -27,6 +27,7 @@ export default function DashboardPage() {
   const router = useRouter();
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState(search);
   const [priorityFilter, setPriorityFilter] = useState<"all" | "low" | "medium" | "high">("all");
   const [statusFilter, setStatusFilter] = useState<string | "all">("all");
   const [currentPage, setCurrentPage] = useState<number>(1);
@@ -156,12 +157,17 @@ export default function DashboardPage() {
       const n = normalizeStatus((c.status || '') as string);
       if (n !== desiredStatus) return false;
     }
-    if (search.trim()) {
-      const q = search.trim().toLowerCase();
+    if ((debouncedSearch || '').trim()) {
+      const q = (debouncedSearch || '').trim().toLowerCase();
+      const priorityVal = ((c.priority || c.severity) || '').toString().toLowerCase();
+      const statusRaw = (c.status || '').toString().toLowerCase();
+      const statusNorm = normalizeStatus(c.status).toString().toLowerCase().replace(/_/g, ' ');
       return (
         (c.alert_id || "").toString().toLowerCase().includes(q) ||
-        (c.customer_name || "").toString().toLowerCase().includes(q) ||
-        (c.merchant || "").toString().toLowerCase().includes(q)
+        ((c.customer_name || c.merchant) || "").toString().toLowerCase().includes(q) ||
+        priorityVal.includes(q) ||
+        statusRaw.includes(q) ||
+        statusNorm.includes(q)
       );
     }
     return true;
@@ -170,9 +176,15 @@ export default function DashboardPage() {
   // Pagination helpers
   const totalPages = Math.max(1, Math.ceil(filteredCases.length / PAGE_SIZE));
   useEffect(() => {
-    // reset to first page when filters/search change
+    // reset to first page when filters/search change (use debounced search)
     setCurrentPage(1);
-  }, [search, priorityFilter, statusFilter]);
+  }, [debouncedSearch, priorityFilter, statusFilter]);
+
+  // Debounce the live search so filtering happens responsively while typing
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search), 150);
+    return () => clearTimeout(t);
+  }, [search]);
 
   useEffect(() => {
     // clamp current page if filtered length changes
@@ -334,11 +346,17 @@ export default function DashboardPage() {
             {/* Left + Right aligned inside a full-width row with padding */}
             <div className="flex items-center justify-between w-full">
               <div className="flex items-center gap-4">
-                <div className="w-10 h-10 rounded-lg bg-white flex items-center justify-center text-gray-900 dark:bg-white/10 dark:text-gray-100">
+                <button
+                  type="button"
+                  onClick={() => router.push('/')}
+                  title="Home"
+                  aria-label="Home"
+                  className="w-10 h-10 rounded-lg bg-rose-600 flex items-center justify-center text-white dark:bg-rose-700 dark:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300 cursor-pointer"
+                >
                   <svg className="w-full h-full" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                     <text x="50" y="50" textAnchor="middle" dominantBaseline="middle" fontWeight="700" fontSize="48" fontFamily="Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial" fill="currentColor">FA</text>
                   </svg>
-                </div>
+                </button>
                 <div className="hidden sm:block">
                   <div className="text-lg font-semibold">Fraud Analyst Copilot</div>
                   <div className="text-xs opacity-80">Analyst Workspace</div>
@@ -373,12 +391,24 @@ export default function DashboardPage() {
             {/* Search centered relative to the viewport (header is full-width). Constrain max width so it doesn't stretch too wide. */}
             <div className="absolute left-1/2 top-1/2 transform -translate-x-1/2 -translate-y-1/2 w-full px-4 pointer-events-none">
               <div className="mx-auto w-full max-w-3xl">
-                <input
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search alerts, account, or merchant..."
-                  className="w-full rounded-full px-4 py-3 bg-white text-gray-900 placeholder-gray-500 shadow-md focus:outline-none dark:bg-gray-800 dark:text-gray-100 dark:placeholder-gray-400 pointer-events-auto"
-                />
+                <div className="relative">
+                  <span className="pointer-events-none absolute left-3 inset-y-0 flex items-center text-gray-400 dark:text-gray-400">
+                    <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+                      <circle cx="11" cy="11" r="7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                      <line x1="21" y1="21" x2="16.65" y2="16.65" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </span>
+                  <input
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search Workspace"
+                    className={
+                      "w-full rounded-full pl-10 pr-4 py-3 bg-white text-gray-900 placeholder-gray-500 shadow-sm border border-gray-300 hover:border-gray-400 " +
+                      "focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-colors duration-150 pointer-events-auto " +
+                      "dark:bg-gray-800 dark:text-gray-100 dark:placeholder-gray-400 dark:border-gray-700 focus:dark:border-blue-500"
+                    }
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -391,7 +421,7 @@ export default function DashboardPage() {
                 {/* KPIs as direct children of the left column */}
                 <div data-section="kpi-cards" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                   <button onClick={() => applyCardFilter('assigned')} className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all text-left flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600">
-                    <div className="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center text-blue-600 dark:bg-blue-900/30">📥</div>
+                    <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center text-blue-700 dark:bg-blue-900/30">📥</div>
                     <div>
                       <div className="kpi-label">Alerts Assigned</div>
                       <div className="kpi-number mt-1">{totalAssigned}</div>
@@ -399,26 +429,26 @@ export default function DashboardPage() {
                   </button>
 
                   <button onClick={() => applyCardFilter('high')} className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all text-left flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600">
-                    <div className="w-10 h-10 rounded-lg bg-red-50 flex items-center justify-center text-red-600 dark:bg-red-900/30">🔥</div>
+                    <div className="w-10 h-10 rounded-lg bg-rose-100 flex items-center justify-center text-rose-700 dark:bg-rose-900/30">🔥</div>
                     <div>
-                      <div className="kpi-label text-red-600">High Priority</div>
-                      <div className="kpi-number mt-1 text-red-600">{highPriority}</div>
+                      <div className="kpi-label text-rose-700">High Priority</div>
+                      <div className="kpi-number mt-1 text-rose-700">{highPriority}</div>
                     </div>
                   </button>
 
                   <button onClick={() => applyCardFilter('pending')} className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all text-left flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600">
-                    <div className="w-10 h-10 rounded-lg bg-yellow-50 flex items-center justify-center text-yellow-600 dark:bg-yellow-900/30">⏳</div>
+                    <div className="w-10 h-10 rounded-lg bg-amber-200 flex items-center justify-center text-amber-800 dark:bg-amber-900/30">⏳</div>
                     <div>
                       <div className="kpi-label">Pending Actions</div>
-                      <div className="kpi-number mt-1">{pendingActions}</div>
+                      <div className="kpi-number mt-1 text-amber-800">{pendingActions}</div>
                     </div>
                   </button>
 
                   <button className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all text-left flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600">
-                    <div className="w-10 h-10 rounded-lg bg-green-50 flex items-center justify-center text-green-600 dark:bg-green-900/30">✅</div>
+                    <div className="w-10 h-10 rounded-lg bg-emerald-100 flex items-center justify-center text-emerald-800 dark:bg-emerald-900/30">✅</div>
                     <div>
                       <div className="kpi-label">Closed This Week</div>
-                      <div className="kpi-number mt-1">{closedThisWeek}</div>
+                      <div className="kpi-number mt-1 text-emerald-800">{closedThisWeek}</div>
                     </div>
                   </button>
                 </div>
@@ -597,7 +627,7 @@ export default function DashboardPage() {
                             ))}
                           </div>
 
-                          {/* Footer: pagination inside card */}
+                          {/* Footer: pagination in"Update the grid layout so that both the main content (div className='sm:col-span-2 flex flex-col gap-6') and the sidebar (div className='sm:col-span-1 flex flex-col gap-4') stack vertically under the search bar. Remove the side-by-side grid layout and make each take full width (col-span-full). Maintain vertical spacing (gap-6) between them. KPI cards and the alert table should appear first, followed by AI Insights/Notifications." card */}
                           <div className="border-t border-gray-100 dark:border-gray-800 px-0 py-2 bg-transparent flex items-center justify-between">
                             <div className="text-sm text-gray-600 dark:text-gray-300">Showing <span className="font-medium text-gray-700 dark:text-gray-200">{startIndex}-{endIndex}</span> of {filteredCases.length}</div>
                             <div className="flex items-center gap-2">
@@ -651,7 +681,7 @@ export default function DashboardPage() {
                   <h3 className="font-semibold mb-2">AI Insights</h3>
                   <ul className="space-y-2 text-sm text-gray-700 dark:text-gray-300">
                     <li>3 cases flagged with unusual transaction patterns</li>
-                    <li>2 accounts show suspicious velocity</li>
+                    <li>2 accounts show suspicious activity</li>
                     <li>Copilot suggests reviewing high-value refunds first</li>
                   </ul>
                 </div>

@@ -15,8 +15,15 @@ const API_BASE = process.env.NEXT_PUBLIC_API_BASE || 'http://localhost:8001';
 
 export default function Page() {
   const ready = useRequireAuth();
-  if (!ready) return null;
-  return <AppShell />;
+  const router = useRouter();
+  useEffect(() => {
+    if (ready) {
+      // send user to the dashboard as the home page
+      router.replace('/dashboard');
+    }
+  }, [ready, router]);
+  // render nothing here; the dashboard is the app's home route
+  return null;
 }
 
 /** All app hooks live here so their order never changes */
