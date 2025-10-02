@@ -248,64 +248,39 @@ function AppShell() {
               />
             </div>
 
-            {/* Chat Panel: */}
-            <div className="rounded-2xl bg-transparent dark:bg-transparent border border-[#d5dbe9] dark:border-gray-800 px-4 md:px-6 pt-4 md:pt-6 pb-0 flex flex-col flex-1 min-h-0">
-                {/* Header: fixed-height row above the ChatWindow so the ChatWindow can remain flex-1 and fill the rest */}
-                <div
-                  className="relative -mt-1 flex items-center justify-center mb-3 border border-gray-200 dark:border-gray-700 rounded-lg p-2"
-                  style={{ background: '#e9e9e980' }}
-                >
-                  {/* Back button on the left */}
-                  <button
-                    type="button"
-                    onClick={() => router.push('/dashboard')}
-                    aria-label="Back to dashboard"
-                    className="absolute left-3 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 text-sm text-gray-600 dark:text-gray-300 hover:text-gray-900 focus:outline-none"
-                  >
-                    <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                      <polyline points="15 18 9 12 15 6" />
-                    </svg>
-                      <span className="opacity-70 text-[11px] leading-4"></span>
-                  </button>
-                  <h3 className="text-sm font-semibold text-gray-800 dark:text-gray-100">
-                    {selected ? `Copilot Chat - ${selected.alert_id || selected.case_id}` : 'Copilot Chat'}
-                  </h3>
-                </div>
-        <div className="flex-1 min-h-0 flex">
-                  <ChatWindow
-                  ref={chatRef}
-                  selectedCase={selected}
-                  provider={provider}
-                  model={model}
-                  streaming={streaming}
-                  messages={activeMessages}
-                  onMessagesChange={setActiveMessages}
-                  onProviderChange={(p) => setProvider(p)}
-                  onModelChange={(m) => setModel(m)}
-                  title={selected ? `${selected.alert_id || selected.case_id}` : 'Conversation'}
-                  onReady={() => {
-                    try {
-                      const alertParam = searchParams.get('alert');
-                      const taskKey = 'summarize';
-                      const currentAlert = alertParam || (selected?.alert_id || selected?.case_id || '');
-                      if (!currentAlert) return;
-                      const sessionKey = `copilot.autoRun:${currentAlert}:${taskKey}`;
-                      const already = typeof window !== 'undefined' && sessionStorage.getItem(sessionKey);
-                      if (!already) {
-                        // small delay to ensure everything else has settled
-                        setTimeout(() => {
-                          console.info('[onReady] triggering summarize for', currentAlert);
-                          chatRef.current?.runTask(taskKey as Task);
-                          try { sessionStorage.setItem(sessionKey, '1'); } catch (e) {}
-                        }, 250);
-                      }
-                    } catch (e) {
-                      // ignore errors
-                    }
-                  }}
-                />
-              </div>
-            </div>
+            {/* Chat Window (wrapper removed) */}
+            <ChatWindow
+              ref={chatRef}
+              selectedCase={selected}
+              provider={provider}
+              model={model}
+              streaming={streaming}
+              messages={activeMessages}
+              onMessagesChange={setActiveMessages}
+              onProviderChange={(p) => setProvider(p)}
+              onModelChange={(m) => setModel(m)}
+              title={selected ? `${selected.alert_id || selected.case_id}` : 'Conversation'}
+              onBack={() => router.push('/dashboard')}
+              onReady={() => {
+                try {
+                  const alertParam = searchParams.get('alert');
+                  const taskKey = 'summarize';
+                  const currentAlert = alertParam || (selected?.alert_id || selected?.case_id || '');
+                  if (!currentAlert) return;
+                  const sessionKey = `copilot.autoRun:${currentAlert}:${taskKey}`;
+                  const already = typeof window !== 'undefined' && sessionStorage.getItem(sessionKey);
+                  if (!already) {
+                    setTimeout(() => {
+                      console.info('[onReady] triggering summarize for', currentAlert);
+                      chatRef.current?.runTask(taskKey as Task);
+                      try { sessionStorage.setItem(sessionKey, '1'); } catch (e) {}
+                    }, 250);
+                  }
+                } catch (e) {
+                  // ignore errors
+                }
+              }}
+            />
           </div>
 
           {/* Right column: Quick Actions */}

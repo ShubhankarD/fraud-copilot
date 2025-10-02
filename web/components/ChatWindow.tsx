@@ -37,10 +37,11 @@ type Props = {
   onProviderChange?: (p: Provider) => void;
   onModelChange?: (m: string) => void;
   onReady?: () => void;
+  onBack?: () => void; // optional back navigation handler
 };
 
 const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
-  { selectedCase, provider, model, streaming, messages, onMessagesChange, title, onProviderChange, onModelChange, onReady }: Props,
+  { selectedCase, provider, model, streaming, messages, onMessagesChange, title, onProviderChange, onModelChange, onReady, onBack }: Props,
   ref
 ) {
   const [input, setInput] = useState('');
@@ -424,11 +425,33 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
   }, []);
 
   return (
-  <div className="flex flex-col flex-1 h-full min-h-0 -mx-4 md:-mx-6 px-4 md:px-6 bg-white dark:bg-gray-900 rounded-b-2xl overflow-hidden">
+  <div className="flex flex-col flex-1 h-full min-h-0 px-4 md:px-6 pt-4 md:pt-6 bg-white dark:bg-gray-900 rounded-2xl border border-[#d5dbe9] dark:border-gray-800 overflow-hidden">
+      {/* Internal Header (moved from page) */}
+      <div
+        className="relative flex items-center justify-center mb-3 mt-0 border border-gray-200 dark:border-gray-700 rounded-lg p-2"
+        style={{ background: '#e9e9e980' }}
+      >
+        {onBack && (
+          <button
+            type="button"
+            onClick={onBack}
+            aria-label="Back to dashboard"
+            className="absolute left-3 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 text-sm text-gray-600 dark:text-gray-300 hover:text-gray-900 focus:outline-none"
+          >
+            <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+            <span className="opacity-70 text-[11px] leading-4">Dashboard</span>
+          </button>
+        )}
+        <h3 className="text-sm font-semibold text-gray-800 dark:text-gray-100 truncate px-2">
+          {title ? `Copilot Chat - ${title}` : 'Copilot Chat'}
+        </h3>
+      </div>
       {/* Messages */}
       <div
         ref={listRef}
-        className="relative flex-1 min-h-0 overflow-auto flex flex-col gap-3 p-0 pt-1 bg-transparent scrollbar-none"
+        className="relative flex-1 min-h-0 overflow-auto flex flex-col gap-3 p-0 pt-0 bg-transparent scrollbar-none"
         // hide webkit scrollbar gutter
         style={{ scrollbarWidth: 'none' as any, paddingBottom: composerPad }}
       >
