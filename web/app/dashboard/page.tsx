@@ -1,6 +1,6 @@
 "use client";
 import React, { useEffect, useState } from "react";
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, ArrowUpDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import PrioritySelect from "@/components/PrioritySelect";
 import StatusSelect from "@/components/StatusSelect";
 import { api } from "@/lib/api";
@@ -28,6 +28,9 @@ export default function DashboardPage() {
   const [priorityFilter, setPriorityFilter] = useState<"all" | "low" | "medium" | "high">("all");
   const [statusFilter, setStatusFilter] = useState<string | "all">("all");
   const [currentPage, setCurrentPage] = useState<number>(1);
+  // Sorting state: sortKey matches one of the defined sortable logical keys
+  const [sortKey, setSortKey] = useState<null | 'id' | 'merchant' | 'priority' | 'status' | 'assignee'>(null);
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const PAGE_SIZE = 10;
 
   useEffect(() => {
@@ -91,7 +94,87 @@ export default function DashboardPage() {
 
   const startIndex = filteredCases.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
   const endIndex = Math.min(filteredCases.length, currentPage * PAGE_SIZE);
-  const paginatedCases = filteredCases.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  // Comparator helper returns ordering for given key & direction. Stable sort achieved by pairing with original index.
+  function compareBy(a: CaseType, b: CaseType, key: NonNullable<typeof sortKey>): number {
+    // Helper to ensure stable fallbacks
+    const dirMul = sortDir === 'asc' ? 1 : -1;
+    switch (key) {
+      case 'id': {
+        const av = (a.alert_id || '').toString();
+        const bv = (b.alert_id || '').toString();
+        // Alphanumeric (natural) compare using localeCompare with numeric option
+        return av.localeCompare(bv, undefined, { numeric: true, sensitivity: 'base' }) * dirMul;
+      }
+      case 'merchant': {
+        const av = ((a.customer_name || a.merchant) || '').toString().toLowerCase();
+        const bv = ((b.customer_name || b.merchant) || '').toString().toLowerCase();
+        return av.localeCompare(bv) * dirMul;
+      }
+      case 'priority': {
+        // Custom priority rank map: low < medium < high (asc). When desc invert via dirMul.
+        const rank: Record<string, number> = { low: 1, medium: 2, high: 3 };
+        const av = rank[(a.priority || a.severity || '').toString().toLowerCase()] || 0;
+        const bv = rank[(b.priority || b.severity || '').toString().toLowerCase()] || 0;
+        if (av === bv) return 0; // stable tie handled later
+        return (av - bv) * dirMul;
+      }
+      case 'status': {
+        // Explicit ordering open < closed; unknown statuses grouped after open before closed by default mapping
+        const rank: Record<string, number> = { open: 1, closed: 2 };
+        const av = rank[(a.status || '').toString().toLowerCase()] || 99;
+        const bv = rank[(b.status || '').toString().toLowerCase()] || 99;
+        if (av === bv) return 0;
+        return (av - bv) * dirMul;
+      }
+      case 'assignee': {
+        // Assignee field may be absent; treat missing/empty as null sentinel.
+        const avRaw: any = (a as any).assignee || (a as any).assigned_to || '';
+        const bvRaw: any = (b as any).assignee || (b as any).assigned_to || '';
+        const aEmpty = !avRaw;
+        const bEmpty = !bvRaw;
+        if (aEmpty && bEmpty) return 0;
+        if (aEmpty !== bEmpty) {
+          // In asc: empty last => aEmpty true => return 1; In desc: empty first => invert by dirMul
+          return aEmpty ? (1 * (sortDir === 'asc' ? 1 : -1)) : (-1 * (sortDir === 'asc' ? 1 : -1));
+        }
+        const av = avRaw.toString().toLowerCase();
+        const bv = bvRaw.toString().toLowerCase();
+        return av.localeCompare(bv) * dirMul;
+      }
+    }
+  }
+
+  const sortedCases = React.useMemo(() => {
+    if (!sortKey) return filteredCases;
+    // Stable sort by decorating with original index
+    return filteredCases
+      .map((c, i) => ({ c, i }))
+      .sort((x, y) => {
+        const primary = compareBy(x.c, y.c, sortKey);
+        if (primary !== 0) return primary;
+        // Stable tie-breaker by original index
+        return x.i - y.i;
+      })
+      .map(x => x.c);
+  }, [filteredCases, sortKey, sortDir]);
+
+  const paginatedCases = sortedCases.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
+  function toggleSort(key: NonNullable<typeof sortKey>) {
+    if (sortKey !== key) {
+      setSortKey(key);
+      setSortDir('asc');
+    } else if (sortDir === 'asc') {
+      setSortDir('desc');
+    } else {
+      // third click clears sorting
+      setSortKey(null);
+      setSortDir('asc');
+    }
+  }
+
+  // Reset to first page when sort changes
+  useEffect(() => { setCurrentPage(1); }, [sortKey, sortDir]);
 
   function applyCardFilter(card: string) {
     if (card === "high") setPriorityFilter("high");
@@ -101,10 +184,11 @@ export default function DashboardPage() {
 
   const getPriorityColor = (p?: string) => {
     const val = (p || "").toString().toLowerCase();
-    if (val === "high") return "bg-red-100 text-red-700 dark:bg-red-900/40";
-    if (val === "medium") return "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/40";
-    if (val === "low") return "bg-green-100 text-green-700 dark:bg-green-900/40";
-    return "bg-gray-100 text-gray-700 dark:bg-gray-800/40";
+    // return small pill classes (text-xs, px-2.5 py-1)
+    if (val === "high") return "inline-block rounded-full px-2.5 py-1 text-xs font-medium bg-rose-100 text-rose-800 dark:bg-rose-900/30";
+    if (val === "medium") return "inline-block rounded-full px-2.5 py-1 text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/30";
+    if (val === "low") return "inline-block rounded-full px-2.5 py-1 text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30";
+    return "inline-block rounded-full px-2.5 py-1 text-xs font-medium bg-gray-100 text-gray-700 dark:bg-gray-800/40";
   };
 
   return (
@@ -230,58 +314,183 @@ export default function DashboardPage() {
                         <div className="p-6 bg-white rounded-lg border text-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:border-gray-800">No alerts match your filters.</div>
                       ) : (
                         <>
-                        <div data-section="alerts-table" className="overflow-x-auto rounded-lg border dark:border-gray-800">
-                          <table className="w-full table-auto">
-                            <thead className="bg-gray-50 dark:bg-gray-800/40">
-                              <tr>
-                                <th className="text-left px-4 py-3 control-label">Alert ID</th>
-                                <th className="text-left px-4 py-3 control-label">Merchent</th>
-                                <th className="text-left px-4 py-3 control-label">Priority</th>
-                                <th className="text-left px-4 py-3 control-label">Status</th>
-                                <th className="text-left px-4 py-3 control-label">Assigned</th>
-                                <th className="px-4 py-3 control-label text-right w-20">Open in Copilot</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {paginatedCases.map((c: CaseType) => (
-                                <tr key={c.alert_id} className="border-t border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800">
-                                  <td className="px-4 py-4 align-middle">{c.alert_id}</td>
-                                  <td className="px-4 py-4 align-middle body-text text-gray-600 dark:text-gray-300">{c.customer_name || c.merchant || '—'}</td>
-                                  <td className="px-4 py-4 align-middle">
-                                    <span className={`${getPriorityColor(c.priority || c.severity)} inline-block px-3 py-1 rounded-full text-sm font-medium`}>{(c.priority || c.severity || '—').toString()}</span>
-                                  </td>
-                                  <td className="px-4 py-4 align-middle body-text">{c.status || 'open'}</td>
-                                  <td className="px-4 py-4 align-middle control-label">{c.assigned_at ? new Date(c.assigned_at).toLocaleDateString() : '—'}</td>
-                                  <td className="px-4 py-4 align-middle text-right">
+                        {/* Table card wrapper (only around the table, preserves surrounding layout) */}
+                        <div data-section="alerts-table" className="rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-900 overflow-hidden">
+                          {/* Desktop/tablet view: visible from md+ */}
+                          <div className="hidden md:block w-full overflow-x-auto">
+                            <table className="w-full table-auto">
+                              <thead className="sticky top-0 bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm">
+                                <tr>
+                                  <th className="text-left px-6 py-3 text-sm font-medium text-gray-600 dark:text-gray-300" aria-sort={sortKey === 'id' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                                    <button
+                                      type="button"
+                                      aria-label="Sort by Alert ID"
+                                      onClick={() => toggleSort('id')}
+                                      className="group inline-flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                                    >
+                                      <span>Alert ID</span>
+                                      <ArrowUpDown
+                                        className={`w-4 h-4 text-gray-400 transition-transform group-hover:text-gray-600 dark:group-hover:text-gray-200 ${sortKey === 'id' ? 'opacity-100' : 'opacity-60'} ${sortKey === 'id' && sortDir === 'desc' ? 'rotate-180' : ''}`}
+                                        aria-hidden
+                                      />
+                                      <span className="sr-only">Toggle sort</span>
+                                    </button>
+                                  </th>
+                                  <th className="text-left px-6 py-3 text-sm font-medium text-gray-600 dark:text-gray-300" aria-sort={sortKey === 'merchant' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                                    <button
+                                      type="button"
+                                      aria-label="Sort by Merchant"
+                                      onClick={() => toggleSort('merchant')}
+                                      className="group inline-flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                                    >
+                                      <span>Merchant</span>
+                                      <ArrowUpDown
+                                        className={`w-4 h-4 text-gray-400 transition-transform group-hover:text-gray-600 dark:group-hover:text-gray-200 ${sortKey === 'merchant' ? 'opacity-100' : 'opacity-60'} ${sortKey === 'merchant' && sortDir === 'desc' ? 'rotate-180' : ''}`}
+                                        aria-hidden
+                                      />
+                                      <span className="sr-only">Toggle sort</span>
+                                    </button>
+                                  </th>
+                                  <th className="text-left px-6 py-3 text-sm font-medium text-gray-600 dark:text-gray-300" aria-sort={sortKey === 'priority' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                                    <button
+                                      type="button"
+                                      aria-label="Sort by Priority"
+                                      onClick={() => toggleSort('priority')}
+                                      className="group inline-flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                                    >
+                                      <span>Priority</span>
+                                      <ArrowUpDown
+                                        className={`w-4 h-4 text-gray-400 transition-transform group-hover:text-gray-600 dark:group-hover:text-gray-200 ${sortKey === 'priority' ? 'opacity-100' : 'opacity-60'} ${sortKey === 'priority' && sortDir === 'desc' ? 'rotate-180' : ''}`}
+                                        aria-hidden
+                                      />
+                                      <span className="sr-only">Toggle sort</span>
+                                    </button>
+                                  </th>
+                                  <th className="text-left px-6 py-3 text-sm font-medium text-gray-600 dark:text-gray-300" aria-sort={sortKey === 'status' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+                                    <button
+                                      type="button"
+                                      aria-label="Sort by Status"
+                                      onClick={() => toggleSort('status')}
+                                      className="group inline-flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                                    >
+                                      <span>Status</span>
+                                      <ArrowUpDown
+                                        className={`w-4 h-4 text-gray-400 transition-transform group-hover:text-gray-600 dark:group-hover:text-gray-200 ${sortKey === 'status' ? 'opacity-100' : 'opacity-60'} ${sortKey === 'status' && sortDir === 'desc' ? 'rotate-180' : ''}`}
+                                        aria-hidden
+                                      />
+                                      <span className="sr-only">Toggle sort</span>
+                                    </button>
+                                  </th>
+                                  <th className="text-left px-6 py-3 text-sm font-medium text-gray-600 dark:text-gray-300">Assigned</th>
+                                  <th className="px-6 py-3 text-sm font-medium text-gray-600 dark:text-gray-300 text-right w-28">Open in Copilot</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {paginatedCases.map((c: CaseType, idx) => (
+                                  <tr key={c.alert_id} className={`border-t transition-colors hover:bg-gray-50 dark:hover:bg-gray-800 ${idx % 2 === 0 ? 'bg-white dark:bg-gray-900' : 'bg-gray-50 dark:bg-gray-800/40'}`}>
+                                    <td className="px-6 py-3 align-middle text-sm text-gray-700 dark:text-gray-300">{c.alert_id}</td>
+                                    <td className="px-6 py-3 align-middle text-sm font-medium text-gray-700 dark:text-gray-300">{c.customer_name || c.merchant || '—'}</td>
+                                    <td className="px-6 py-3 align-middle text-sm">
+                                      <span className={getPriorityColor(c.priority || c.severity)}>{(c.priority || c.severity || '—').toString()}</span>
+                                    </td>
+                                    <td className="px-6 py-3 align-middle text-sm text-gray-700 dark:text-gray-300">{c.status || 'open'}</td>
+                                    <td className="px-6 py-3 align-middle text-sm text-gray-700 dark:text-gray-300">{c.assigned_at ? new Date(c.assigned_at).toLocaleDateString() : '—'}</td>
+                                    <td className="px-6 py-3 align-middle text-right">
+                                      <a
+                                        href={`/?alert=${encodeURIComponent(c.alert_id)}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        title="Open in Copilot"
+                                        aria-label="Open in Copilot"
+                                        className="inline-flex items-center justify-center h-9 w-9 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                                      >
+                                        <span className="sr-only">Open in Copilot</span>
+                                        <ArrowUpRight className="w-4 h-4 text-gray-700 dark:text-gray-100" />
+                                      </a>
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+
+                          {/* Mobile view: stacked cards for small screens */}
+                          <div className="md:hidden space-y-3 px-4 pb-4">
+                            {paginatedCases.map((c: CaseType) => (
+                              <div key={`mobile-${c.alert_id}`} className="p-3 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-lg shadow-sm">
+                                <div className="flex items-start justify-between gap-3">
+                                  <div className="flex-1">
+                                    <div className="text-sm font-semibold text-gray-800 dark:text-gray-100">{c.customer_name || c.merchant || '—'}</div>
+                                    <div className="mt-1 text-xs text-gray-600 dark:text-gray-300">Alert: <span className="font-mono text-xs text-gray-700 dark:text-gray-200">{c.alert_id}</span></div>
+                                  </div>
+                                  <div className="flex-shrink-0">
                                     <a
                                       href={`/?alert=${encodeURIComponent(c.alert_id)}`}
                                       target="_blank"
                                       rel="noopener noreferrer"
                                       title="Open in Copilot"
                                       aria-label="Open in Copilot"
-                                      className="inline-flex items-center justify-center rounded-full p-2 hover:bg-gray-100 dark:hover:bg-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 dark:focus-visible:ring-blue-600"
+                                      className="inline-flex items-center justify-center h-9 w-9 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                                     >
                                       <span className="sr-only">Open in Copilot</span>
                                       <ArrowUpRight className="w-4 h-4 text-gray-700 dark:text-gray-100" />
                                     </a>
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-
-                        {/* Pagination controls */}
-                        <div data-section="pagination" className="mt-3 flex items-center justify-between">
-                          <div className="text-sm text-gray-600 dark:text-gray-300">Page <span className="font-medium">{currentPage}</span> of <span className="font-medium">{totalPages}</span></div>
-                          <div className="flex items-center gap-2">
-                            <button onClick={() => setCurrentPage((p) => Math.max(1, p - 1))} disabled={currentPage === 1} className="px-3 py-1 rounded border bg-white dark:bg-gray-800 disabled:opacity-50">Prev</button>
-                            {Array.from({ length: totalPages }).map((_, i) => (
-                              <button key={i} onClick={() => setCurrentPage(i + 1)} className={`px-3 py-1 rounded ${currentPage === i + 1 ? 'bg-gray-200 dark:bg-gray-700' : 'bg-white dark:bg-gray-800'} border`}>{i + 1}</button>
+                                  </div>
+                                </div>
+                                <div className="mt-3 flex items-center justify-between">
+                                  <div className="text-sm text-gray-700 dark:text-gray-300">{c.status || 'open'}</div>
+                                  <div>{c.assigned_at ? new Date(c.assigned_at).toLocaleDateString() : '—'}</div>
+                                </div>
+                                <div className="mt-2"> 
+                                  <span className={getPriorityColor(c.priority || c.severity)}>{(c.priority || c.severity || '—').toString()}</span>
+                                </div>
+                              </div>
                             ))}
-                            <button onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages} className="px-3 py-1 rounded border bg-white dark:bg-gray-800 disabled:opacity-50">Next</button>
+                          </div>
+
+                          {/* Footer: pagination inside card */}
+                          <div className="border-t border-gray-100 dark:border-gray-800 px-4 py-3 bg-white dark:bg-gray-900 flex items-center justify-between">
+                            <div className="text-sm text-gray-600 dark:text-gray-300">Showing <span className="font-medium text-gray-700 dark:text-gray-200">{startIndex}-{endIndex}</span> of {filteredCases.length}</div>
+                            <div className="flex items-center gap-2">
+                              <button
+                                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                                disabled={currentPage === 1}
+                                aria-label="Previous page"
+                                className="p-2 rounded-md border bg-white dark:bg-gray-800 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 hover:bg-gray-100 dark:hover:bg-gray-800"
+                              >
+                                <ChevronLeft className="w-4 h-4 text-gray-700 dark:text-gray-200" />
+                              </button>
+
+                              <nav aria-label="Pagination" className="flex items-center gap-1">
+                                {Array.from({ length: totalPages }).map((_, i) => {
+                                  const page = i + 1;
+                                  const isActive = currentPage === page;
+                                  return (
+                                    <button
+                                      key={i}
+                                      onClick={() => setCurrentPage(page)}
+                                      aria-current={isActive ? 'page' : undefined}
+                                      className={`px-3 py-1 rounded-md text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${isActive ? 'bg-blue-600 text-white dark:bg-blue-500' : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200'} border`}
+                                    >
+                                      {page}
+                                    </button>
+                                  );
+                                })}
+                              </nav>
+
+                              <button
+                                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                                disabled={currentPage === totalPages}
+                                aria-label="Next page"
+                                className="p-2 rounded-md border bg-white dark:bg-gray-800 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 hover:bg-gray-100 dark:hover:bg-gray-800"
+                              >
+                                <ChevronRight className="w-4 h-4 text-gray-700 dark:text-gray-200" />
+                              </button>
+                            </div>
                           </div>
                         </div>
+
+                        
                         </>
                       )}
                     </div>
