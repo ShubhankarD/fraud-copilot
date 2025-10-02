@@ -352,19 +352,14 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
 
   return (
     <div className="flex flex-col h-full min-h-0">
-      {/* Optional top spacing now that pill removed */}
-      <div className="mb-1 flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200 truncate">{title || 'Chat'}</h3>
-        <label className="control-label hidden items-center gap-2 text-xs text-gray-500 dark:text-gray-400" htmlFor="compare">
-          <input
-            id="compare"
-            type="checkbox"
-            className="rounded"
-            checked={compareMode}
-            onChange={(e) => setCompareMode(e.target.checked)}
-          />
-          Compare
-        </label>
+      {/* Centered header with only alert id (merchant removed) */}
+      <div className="mb-2 flex items-center justify-center">
+        <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-200 text-center truncate">
+          {(() => {
+            const base = (title || 'Chat').split('•')[0].trim();
+            return base || 'Chat';
+          })()}
+        </h3>
       </div>
 
       {/* Messages */}

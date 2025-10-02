@@ -212,7 +212,7 @@ function AppShell() {
                   onMessagesChange={setActiveMessages}
                   onProviderChange={(p) => setProvider(p)}
                   onModelChange={(m) => setModel(m)}
-                  title={selected ? `${selected.alert_id || selected.case_id} • ${selected.merchant}` : 'Conversation'}
+                  title={selected ? `${selected.alert_id || selected.case_id}` : 'Conversation'}
                 />
               </div>
             </div>
