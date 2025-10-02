@@ -249,9 +249,12 @@ function AppShell() {
             </div>
 
             {/* Chat Panel: */}
-            <div className="rounded-2xl bg-[#e2e7f5] dark:bg-gray-900/70 border border-[#d5dbe9] dark:border-gray-800 shadow-sm p-4 md:p-6 flex flex-col flex-1 min-h-0">
+            <div className="rounded-2xl bg-transparent dark:bg-transparent border border-[#d5dbe9] dark:border-gray-800 px-4 md:px-6 pt-4 md:pt-6 pb-0 flex flex-col flex-1 min-h-0">
                 {/* Header: fixed-height row above the ChatWindow so the ChatWindow can remain flex-1 and fill the rest */}
-                <div className="relative -mt-1 flex items-center justify-center mb-3 border border-gray-200 dark:border-gray-700 rounded-lg p-2 bg-white/60 dark:bg-gray-800/40">
+                <div
+                  className="relative -mt-1 flex items-center justify-center mb-3 border border-gray-200 dark:border-gray-700 rounded-lg p-2"
+                  style={{ background: '#e9e9e980' }}
+                >
                   {/* Back button on the left */}
                   <button
                     type="button"
@@ -268,7 +271,7 @@ function AppShell() {
                     {selected ? `Copilot Chat - ${selected.alert_id || selected.case_id}` : 'Copilot Chat'}
                   </h3>
                 </div>
-              <div className="flex-1 min-h-0">
+        <div className="flex-1 min-h-0 flex">
                   <ChatWindow
                   ref={chatRef}
                   selectedCase={selected}

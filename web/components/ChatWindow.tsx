@@ -424,7 +424,7 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
   }, []);
 
   return (
-    <div className="flex flex-col h-full min-h-0 -mx-4 md:-mx-6 px-4 md:px-6">
+  <div className="flex flex-col flex-1 h-full min-h-0 -mx-4 md:-mx-6 px-4 md:px-6 bg-white dark:bg-gray-900 rounded-b-2xl overflow-hidden">
       {/* Messages */}
       <div
         ref={listRef}
@@ -446,9 +446,10 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
                 key={m.id}
                 className={
                   m.role === 'user'
-                    ? 'self-end bg-transparent text-gray-900 dark:text-gray-100 rounded-2xl px-4 py-3 max-w-[85%] whitespace-pre-wrap'
+                    ? 'self-end text-gray-900 dark:text-gray-100 rounded-3xl px-5 py-3 max-w-[85%] whitespace-pre-wrap'
                     : 'self-stretch w-full bg-transparent text-gray-900 dark:text-gray-100 px-1 sm:px-2 py-3'
                 }
+                style={m.role === 'user' ? { background: '#e9e9e980' } : undefined}
           >
             {m.role === 'assistant' ? (
               <div className="prose prose-sm leading-relaxed max-w-none
@@ -475,8 +476,10 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
       </div>
 
       {/* Composer with inline model selector (ChatGPT-style) */}
-      <div className="mt-0 relative sticky bottom-0 z-30" ref={menuRef}>
-        <div className="flex items-stretch gap-2 p-1.5 rounded-full bg-white/90 dark:bg-gray-800/90 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-white/60 dark:supports-[backdrop-filter]:bg-gray-800/60">
+  <div className="mt-0 relative sticky bottom-10 z-30" ref={menuRef}>
+        <div
+          className="flex items-stretch gap-2 p-1.5 rounded-full bg-white/90 dark:bg-gray-800/90 backdrop-blur supports-[backdrop-filter]:bg-white/60 dark:supports-[backdrop-filter]:bg-gray-800/60 border border-gray-200 dark:border-gray-700"
+        >
           {/* Provider/Model trigger */}
           <button
             type="button"
