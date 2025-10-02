@@ -257,12 +257,12 @@ function AppShell() {
                     type="button"
                     onClick={() => router.push('/dashboard')}
                     aria-label="Back to dashboard"
-                    className="absolute left-3 top-1/2 -translate-y-1/2 inline-flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300 hover:text-gray-900 focus:outline-none"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 text-sm text-gray-600 dark:text-gray-300 hover:text-gray-900 focus:outline-none"
                   >
                     <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                       <polyline points="15 18 9 12 15 6" />
                     </svg>
-                    <span className="opacity-70">Dashboard</span>
+                      <span className="opacity-70 text-[11px] leading-4"></span>
                   </button>
                   <h3 className="text-sm font-semibold text-gray-800 dark:text-gray-100">
                     {selected ? `Copilot Chat - ${selected.alert_id || selected.case_id}` : 'Copilot Chat'}
