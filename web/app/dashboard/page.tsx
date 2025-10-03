@@ -1,8 +1,10 @@
 "use client";
 import React, { useEffect, useState } from "react";
-import { ArrowUpRight, ChevronLeft, ChevronRight, ChevronUp, ChevronDown } from 'lucide-react';
+import { FlaticonArrowUpRight, FlaticonChevronLeft, FlaticonChevronRight, FlaticonChevronUp, FlaticonChevronDown } from '@/components/Icons';
 import PrioritySelect from "@/components/PrioritySelect";
 import StatusSelect from "@/components/StatusSelect";
+import { IconInbox, IconFire, IconHourglass, IconCheck } from '@/components/Icons';
+import IconBadge from '@/components/IconBadge';
 import { api } from "@/lib/api";
 import { useRouter } from "next/navigation";
 import { me as apiMe, logout as apiLogout } from "@/lib/auth";
@@ -312,8 +314,8 @@ export default function DashboardPage() {
     const idx = getSortIndex(k);
     const dir = getSortDir(k);
     if (idx >= 0) {
-      return dir === 'asc' ? <ChevronUp className="w-4 h-4 text-gray-700 dark:text-gray-100" /> : <ChevronDown className="w-4 h-4 text-gray-700 dark:text-gray-100" />;
-    }
+        return dir === 'asc' ? <FlaticonChevronUp className="w-4 h-4 text-gray-700 dark:text-gray-100" /> : <FlaticonChevronDown className="w-4 h-4 text-gray-700 dark:text-gray-100" />;
+      }
     return null;
   };
 
@@ -369,7 +371,9 @@ export default function DashboardPage() {
                 {/* KPIs as direct children of the left column */}
                 <div data-section="kpi-cards" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                   <button onClick={() => applyCardFilter('assigned')} className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all text-left flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600">
-                    <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center text-blue-700 dark:bg-blue-900/30">📥</div>
+                    <IconBadge gradient={'from-blue-100 to-blue-50'} ring={'ring-blue-200'} fg={'text-blue-700'} size={'h-10 w-10'}>
+                      <IconInbox className="h-5 w-5" />
+                    </IconBadge>
                     <div>
                       <div className="kpi-label">Alerts Assigned</div>
                       <div className="kpi-number mt-1">{totalAssigned}</div>
@@ -377,7 +381,9 @@ export default function DashboardPage() {
                   </button>
 
                   <button onClick={() => applyCardFilter('high')} className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all text-left flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600">
-                    <div className="w-10 h-10 rounded-lg bg-rose-100 flex items-center justify-center text-rose-700 dark:bg-rose-900/30">🔥</div>
+                    <IconBadge gradient={'from-rose-100 to-rose-50'} ring={'ring-rose-200'} fg={'text-rose-700'} size={'h-10 w-10'}>
+                      <IconFire className="h-5 w-5" />
+                    </IconBadge>
                     <div>
                       <div className="kpi-label text-rose-700">High Priority</div>
                       <div className="kpi-number mt-1 text-rose-700">{highPriority}</div>
@@ -385,7 +391,9 @@ export default function DashboardPage() {
                   </button>
 
                   <button onClick={() => applyCardFilter('pending')} className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all text-left flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600">
-                    <div className="w-10 h-10 rounded-lg bg-amber-200 flex items-center justify-center text-amber-800 dark:bg-amber-900/30">⏳</div>
+                    <IconBadge gradient={'from-amber-100 to-amber-50'} ring={'ring-amber-200'} fg={'text-amber-800'} size={'h-10 w-10'}>
+                      <IconHourglass className="h-5 w-5" />
+                    </IconBadge>
                     <div>
                       <div className="kpi-label">Pending Actions</div>
                       <div className="kpi-number mt-1 text-amber-800">{pendingActions}</div>
@@ -393,7 +401,9 @@ export default function DashboardPage() {
                   </button>
 
                   <button className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all text-left flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600">
-                    <div className="w-10 h-10 rounded-lg bg-emerald-100 flex items-center justify-center text-emerald-800 dark:bg-emerald-900/30">✅</div>
+                    <IconBadge gradient={'from-emerald-100 to-emerald-50'} ring={'ring-emerald-200'} fg={'text-emerald-800'} size={'h-10 w-10'}>
+                      <IconCheck className="h-5 w-5" />
+                    </IconBadge>
                     <div>
                       <div className="kpi-label">Closed This Week</div>
                       <div className="kpi-number mt-1 text-emerald-800">{closedThisWeek}</div>
@@ -523,7 +533,7 @@ export default function DashboardPage() {
                                             aria-label="Open in Copilot"
                                             className="inline-flex items-center justify-center h-9 w-9 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                                           >
-                                            <ArrowUpRight className="w-4 h-4 text-gray-700 dark:text-gray-100" />
+                                            <FlaticonArrowUpRight className="w-4 h-4 text-gray-700 dark:text-gray-100" />
                                           </button>
                                         </div>
                                       </div>
@@ -558,7 +568,7 @@ export default function DashboardPage() {
                                       aria-label="Open in Copilot"
                                       className="inline-flex items-center justify-center h-9 w-9 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                                     >
-                                      <ArrowUpRight className="w-4 h-4 text-gray-700 dark:text-gray-100" />
+                                      <FlaticonArrowUpRight className="w-4 h-4 text-gray-700 dark:text-gray-100" />
                                     </button>
                                   </div>
                                 </div>
@@ -585,7 +595,7 @@ export default function DashboardPage() {
                                 aria-label="Previous page"
                                 className="p-2 rounded-md border bg-white dark:bg-gray-800 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 hover:bg-gray-100 dark:hover:bg-gray-800"
                               >
-                                <ChevronLeft className="w-4 h-4 text-gray-700 dark:text-gray-200" />
+                                <FlaticonChevronLeft className="w-4 h-4 text-gray-700 dark:text-gray-200" />
                               </button>
 
                               <nav aria-label="Pagination" className="flex items-center gap-1">
@@ -611,7 +621,7 @@ export default function DashboardPage() {
                                 aria-label="Next page"
                                 className="p-2 rounded-md border bg-white dark:bg-gray-800 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 hover:bg-gray-100 dark:hover:bg-gray-800"
                               >
-                                <ChevronRight className="w-4 h-4 text-gray-700 dark:text-gray-200" />
+                                <FlaticonChevronRight className="w-4 h-4 text-gray-700 dark:text-gray-200" />
                               </button>
                             </div>
                           </div>

@@ -2,7 +2,7 @@
  import React from 'react';
  import { Task } from '../lib/types';
  import { taskLabel } from '../lib/tasks';
- import { FileText, Search, ScrollText, Sparkles } from 'lucide-react';
+ import { FlaticonFileText, FlaticonSearch, FlaticonScrollText, FlaticonSparkles } from '@/components/Icons';
 
  type QuickActionTask = 'next_best_action' | 'summarize' | 'explain_score' | 'draft_sar';
  const ACTIONS: QuickActionTask[] = [
@@ -16,25 +16,25 @@
  // Restrict mapping to tasks we actually render (subset of global Task union)
  const iconMeta: Record<QuickActionTask, ActionIconMeta> = {
    next_best_action: {
-     Icon: Sparkles, // conveys "insight / recommendation"
+     Icon: FlaticonSparkles, // conveys "insight / recommendation"
      gradient: 'from-violet-500/20 via-fuchsia-500/15 to-amber-400/20 dark:from-violet-400/20 dark:via-fuchsia-400/15 dark:to-amber-300/15',
      fg: 'text-violet-600 dark:text-violet-300',
      ring: 'ring-violet-500/40',
    },
    summarize: {
-     Icon: FileText,
+     Icon: FlaticonFileText,
      gradient: 'from-blue-500/20 via-cyan-500/15 to-indigo-500/20 dark:from-blue-400/20 dark:via-cyan-400/15 dark:to-indigo-400/15',
      fg: 'text-blue-600 dark:text-blue-300',
      ring: 'ring-blue-500/40',
    },
    explain_score: {
-     Icon: Search,
+     Icon: FlaticonSearch,
      gradient: 'from-emerald-500/20 via-teal-500/15 to-lime-400/20 dark:from-emerald-400/20 dark:via-teal-400/15 dark:to-lime-300/15',
      fg: 'text-emerald-600 dark:text-emerald-300',
      ring: 'ring-emerald-500/40',
    },
    draft_sar: {
-     Icon: ScrollText,
+     Icon: FlaticonScrollText,
      gradient: 'from-rose-500/20 via-orange-500/15 to-pink-500/20 dark:from-rose-400/20 dark:via-orange-400/15 dark:to-pink-400/15',
      fg: 'text-rose-600 dark:text-rose-300',
      ring: 'ring-rose-500/40',

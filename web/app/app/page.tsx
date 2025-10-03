@@ -1,6 +1,8 @@
-'use client';
+ 'use client';
 
 import React, { useEffect, useRef, useState, useMemo } from 'react';
+import { IconFlask, IconFolder, IconCart, IconDollar } from '@/components/Icons';
+import IconBadge from '@/components/IconBadge';
 import ChatWindow, { ChatWindowHandle } from '../../components/ChatWindow';
 import HeaderBar from '../../components/HeaderBar';
 import PageLayout from '../../components/PageLayout';
@@ -241,7 +243,7 @@ function AppShell() {
               {/* Fraud Score */}
               <CaseMetricCard
                 label="Fraud Score"
-                icon="🧪"
+                icon={<IconFlask className="h-6 w-6" />}
                 value={selected?.fraud_score != null ? String(selected.fraud_score) : '—'}
                 tone={fraudToneInfo.tone as MetricTone}
                 subtitle={fraudToneInfo.subtitle}
@@ -249,8 +251,8 @@ function AppShell() {
               {/* Prior Disputes */}
               <CaseMetricCard
                 label="Prior Disputes"
-                icon="🗂️"
-                value={selected?.prior_disputes != null ? String(selected.prior_disputes) : '—'}
+                icon={<IconFolder className="h-6 w-6" />}
+                value={selected?.prior_disputes != null ? String(selected?.prior_disputes) : '—'}
                 subtitle={selected?.tenure_days != null ? `Tenure: ${selected.tenure_days}d` : undefined}
                 tone={(() => {
                   const pd = selected?.prior_disputes;
@@ -264,14 +266,14 @@ function AppShell() {
               {/* Customer Sector */}
               <CaseMetricCard
                 label="Product"
-                icon="🛒"
+                icon={<IconCart className="h-6 w-6" />}
                 value={selected?.product || '—'}
                 subtitle={selected?.channel ? `Channel: ${selected.channel}` : undefined}
               />
               {/* Dollar Amount */}
               <CaseMetricCard
                 label="Amount (USD)"
-                icon="💵"
+                icon={<IconDollar className="h-6 w-6" />}
                 value={selected?.amount_usd != null ? selected.amount_usd.toLocaleString(undefined, { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }) : '—'}
                 subtitle={selected?.txn_country ? selected.txn_country : undefined}
                 tone={selected?.amount_usd != null ? (selected.amount_usd >= 10000 ? 'high' : selected.amount_usd >= 2500 ? 'medium' : 'low') : 'neutral'}
@@ -350,7 +352,7 @@ function CaseMetricCard({
 }: {
   label: string;
   value: string;
-  icon: string;
+  icon: React.ReactNode; // allow emoji strings or JSX icons
   subtitle?: string;
   tone?: MetricTone;
   title?: string;
@@ -386,21 +388,27 @@ function CaseMetricCard({
   else if (len > 16) sizeClass = 'text-base';
   // Keep single line but shrink; if still overflows, allow fade with truncate
   return (
-    <div className="p-4 rounded-2xl bg-white shadow-sm flex items-center gap-4 dark:bg-gray-800/80" title={title || value}>
-      {(() => { const meta = toneMeta[tone]; return (
-        <div
-          className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br ${meta.gradient} ring-1 ${meta.ring} ${meta.fg} text-xl font-semibold shadow-sm`}
-        >
-          <span className="select-none leading-none">
-            {icon}
-          </span>
-        </div>
-      ); })()}
+    <div
+      className="p-4 rounded-2xl bg-white shadow-sm flex items-center gap-4 dark:bg-gray-800/80 group relative overflow-hidden"
+      title={title || value}
+    >
+      {/* subtle radial highlight on hover similar to QuickActions */}
+      <span className="pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.6),transparent_60%)]" />
+      {(() => {
+        const meta = toneMeta[tone];
+        return (
+          <IconBadge gradient={meta.gradient} ring={meta.ring} fg={meta.fg}>
+            <span className="select-none leading-none text-2xl">{icon}</span>
+          </IconBadge>
+        );
+      })()}
       <div className="min-w-0 flex-1">
         <div className="text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400">{label}</div>
         <div className={`font-semibold leading-snug ${sizeClass} truncate`}>{value}</div>
         {subtitle && <div className="text-[11px] mt-0.5 text-gray-500 dark:text-gray-400 truncate">{subtitle}</div>}
       </div>
+      {/* subtle outline on hover */}
+      <span className="pointer-events-none absolute inset-0 rounded-2xl ring-0 group-hover:ring-1 ring-blue-500/15 transition-all duration-300" />
     </div>
   );
 }
