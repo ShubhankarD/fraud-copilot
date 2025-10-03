@@ -44,8 +44,7 @@ export type IconNameMap = Partial<Record<IconKey, string>>;
 
 export type IconConfig = {
   variant?: "outlined" | "rounded"; // limited to two variants
-  size?: number | string;
-  className?: string;
+  className?: string; // baseline class(es) applied to every icon (e.g., sizing utilities)
   nameMap?: IconNameMap; // only known keys are overridable
 };
 
@@ -74,26 +73,18 @@ export function useIconConfig(): IconConfig {
 
 // ===== Component =====
 type MaterialIconProps = React.HTMLAttributes<HTMLSpanElement> & {
-  // Allow logical keys (preferred) or raw Material names (fallback)
-  name: IconKey | string;
-  variant?: "outlined" | "rounded";
-  size?: number | string; // px or CSS size string
-  className?: string;
+  name: IconKey | string;           // logical key or raw ligature
+  variant?: "outlined" | "rounded"; // which Google font family variant
+  className?: string;               // utility classes (color/size) now preferred over inline style
 };
 
 export default function MaterialIcon(props: MaterialIconProps) {
   const cfg = useIconConfig();
-  const {
-    name: rawName,
-    variant: propVariant,
-    size: propSize,
-    className: propClassName = "",
-    ...rest
-  } = props;
+  const { name: rawName, variant: propVariant, className: propClassName = "", ...rest } = props;
 
   let variant: "outlined" | "rounded" = (propVariant ?? cfg.variant ?? "outlined");
   if (variant !== "outlined" && variant !== "rounded") variant = "outlined"; // safety clamp
-  const size = typeof propSize !== "undefined" ? propSize : (cfg.size ?? 20);
+  // Size is no longer handled inline; caller supplies text-size classes if needed.
 
   // separate ARIA from other props
   const restAny = rest as any;
@@ -120,13 +111,8 @@ export default function MaterialIcon(props: MaterialIconProps) {
 
   // Use Google-provided variant class names (material-symbols-outlined, -rounded, -sharp, -filled, -two-tone)
   const variantClass = `material-symbols-${variant}`;
-  const style: React.CSSProperties = useMemo(
-    () => ({
-      fontSize: typeof size === "number" ? `${size}px` : (size as string),
-      lineHeight: 1,
-    }),
-    [size]
-  );
+  // No inline style; rely on CSS classes (e.g., text-base, text-lg). Keep line-height normalization via class if desired.
+  const style: React.CSSProperties | undefined = undefined;
 
   const hasExplicitAriaHidden = typeof ariaHiddenProp !== "undefined";
   const hasAriaLabel =
@@ -140,8 +126,7 @@ export default function MaterialIcon(props: MaterialIconProps) {
 
   return (
     <span
-  className={`${variantClass} ${mergedClassName}`}
-      style={style}
+      className={`${variantClass} ${mergedClassName}`}
       aria-hidden={finalAriaHidden}
       {...(roleProp ? { role: roleProp } : {})}
       {...(hasAriaLabel ? { "aria-label": ariaLabelProp } : {})}

@@ -316,8 +316,8 @@ export default function DashboardPage() {
     const dir = getSortDir(k);
     if (idx >= 0) {
         return dir === 'asc'
-          ? <MaterialIcon name={ICON_KEYS.SORT_ASC} size={16} className="text-gray-700 dark:text-gray-100" />
-          : <MaterialIcon name={ICON_KEYS.SORT_DESC} size={16} className="text-gray-700 dark:text-gray-100" />;
+          ? <MaterialIcon name={ICON_KEYS.SORT_ASC} aria-hidden />
+          : <MaterialIcon name={ICON_KEYS.SORT_DESC} aria-hidden />;
       }
     return null;
   };
@@ -353,7 +353,7 @@ export default function DashboardPage() {
   };
 
   return (
-      <IconProvider value={{ variant: 'outlined', size: 16 }}>
+  <IconProvider value={{ variant: 'outlined' }}>
         <PageLayout
       header={
         <HeaderBar
@@ -407,7 +407,7 @@ export default function DashboardPage() {
                     fg={"text-rose-700"}
                     size={"h-10 w-10"}
                   >
-                    <MaterialIcon name={ICON_KEYS.FIRE} size={18} className="text-rose-700" aria-hidden />
+                    <MaterialIcon name={ICON_KEYS.FIRE} aria-hidden />
                   </IconBadge>
                   <div>
                     <div className="kpi-label text-rose-700">High Priority</div>
@@ -427,7 +427,7 @@ export default function DashboardPage() {
                     fg={"text-amber-800"}
                     size={"h-10 w-10"}
                   >
-                    <MaterialIcon name={ICON_KEYS.PENDING_ACTIONS} size={18} className="text-amber-800" aria-hidden />
+                    <MaterialIcon name={ICON_KEYS.PENDING_ACTIONS} />
                   </IconBadge>
                   <div>
                     <div className="kpi-label">Pending Actions</div>
@@ -444,7 +444,7 @@ export default function DashboardPage() {
                     fg={"text-emerald-800"}
                     size={"h-10 w-10"}
                   >
-                    <MaterialIcon name={ICON_KEYS.CHECK} size={18} className="text-emerald-800" aria-hidden />
+                    <MaterialIcon name={ICON_KEYS.CHECK} aria-hidden />
                   </IconBadge>
                   <div>
                     <div className="kpi-label">Closed This Week</div>
@@ -705,7 +705,7 @@ export default function DashboardPage() {
                                           aria-label="Open in Copilot"
                                           className="inline-flex items-center justify-center h-9 w-9 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                                         >
-                                          <MaterialIcon name={ICON_KEYS.OPEN} className="text-gray-700 dark:text-gray-100" aria-hidden />
+                                          <MaterialIcon name={ICON_KEYS.OPEN} aria-hidden />
                                         </button>
                                       </div>
                                     </div>
@@ -757,7 +757,7 @@ export default function DashboardPage() {
                                     aria-label="Open in Copilot"
                                     className="inline-flex items-center justify-center h-9 w-9 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                                   >
-                                    <MaterialIcon name={ICON_KEYS.OPEN} className="text-gray-700 dark:text-gray-100" aria-hidden />
+                                    <MaterialIcon name={ICON_KEYS.OPEN} aria-hidden />
                                   </button>
                                 </div>
                               </div>
@@ -808,7 +808,7 @@ export default function DashboardPage() {
                               aria-label="Previous page"
                               className="p-2 rounded-md border bg-white dark:bg-gray-800 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 hover:bg-gray-100 dark:hover:bg-gray-800"
                             >
-                              <MaterialIcon name={ICON_KEYS.CHEVRON_LEFT} className="text-gray-700 dark:text-gray-200" aria-hidden />
+                              <MaterialIcon name={ICON_KEYS.CHEVRON_LEFT} aria-hidden />
                             </button>
 
                             <nav
@@ -849,7 +849,7 @@ export default function DashboardPage() {
                               aria-label="Next page"
                               className="p-2 rounded-md border bg-white dark:bg-gray-800 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 hover:bg-gray-100 dark:hover:bg-gray-800"
                             >
-                              <MaterialIcon name={ICON_KEYS.CHEVRON_RIGHT} className="text-gray-700 dark:text-gray-200" aria-hidden />
+                              <MaterialIcon name={ICON_KEYS.CHEVRON_RIGHT} aria-hidden />
                             </button>
                           </div>
                         </div>
