@@ -1,12 +1,16 @@
+/* App text font (Google Sans Flex — variable font) */
+@import url('https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@8..144,100..700&display=swap');
+
+/* Material Symbols (icons) — local stylesheet that imports Google font families */
+@import './icons.css';
+
+/* Tailwind layers */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 /* Respect OS theme */
 :root { color-scheme: light dark; }
-
-/* Google Sans Flex – main app font */
-@import url('https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@8..144,100..700&display=swap');
 
 /* Base page styles */
 body {
@@ -17,22 +21,22 @@ body {
 
 /* Headings */
 .page-title    { @apply text-2xl font-semibold tracking-tight text-gray-900 dark:text-gray-100; }
-.section-title { @apply text-lg font-medium   tracking-tight text-gray-900 dark:text-gray-100; }
+.section-title { @apply text-lg  font-medium   tracking-tight text-gray-900 dark:text-gray-100; }
 
 /* Text helpers */
 .body-text      { @apply text-sm font-normal leading-6 text-gray-800 dark:text-gray-100; }
 .secondary-text { @apply text-xs text-gray-500 dark:text-gray-400; }
 .control-label  { @apply text-sm font-medium text-gray-800 dark:text-gray-100 tracking-tight; }
 
-/* KPI text (numbers + labels) */
+/* KPI text */
 .kpi-label  { @apply text-sm font-medium text-gray-500 dark:text-gray-300 tracking-tight; }
 .kpi-number { @apply text-xl font-semibold text-gray-900 dark:text-gray-100; }
 
-/* Pills & chat bubbles */
+/* Pills & chat bubbles (optional) */
 .pill { @apply inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium border border-gray-300 bg-white; }
 .chat-bubble-user { @apply self-end bg-blue-600 text-white px-3 py-2 rounded-2xl max-w-[80%]; }
 .chat-bubble-assistant { @apply self-start bg-white text-gray-900 px-3 py-2 rounded-2xl shadow max-w-[80%] border-0; }
 
-/* Scrollbar toggle */
+/* Hide native scrollbars (keep scrolling) */
 .scrollbar-none { -ms-overflow-style: none; scrollbar-width: none; }
 .scrollbar-none::-webkit-scrollbar { display: none; }

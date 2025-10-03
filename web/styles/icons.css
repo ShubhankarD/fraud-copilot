@@ -1,17 +1,25 @@
-/* Material Symbols (Google) imports */
+/* Material Symbols (Google) — variable font imports */
 @import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Sharp:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap');
+
+/* Filled and Two‑Tone families */
+@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Filled:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Two+Tone:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap');
 
 /* Family mapping */
 .material-symbols-outlined { font-family: 'Material Symbols Outlined'; }
 .material-symbols-rounded  { font-family: 'Material Symbols Rounded';  }
 .material-symbols-sharp    { font-family: 'Material Symbols Sharp';    }
+.material-symbols-filled   { font-family: 'Material Symbols Filled';    }
+.material-symbols-two-tone { font-family: 'Material Symbols Two Tone';  }
 
 /* Shared baseline */
 .material-symbols-outlined,
 .material-symbols-rounded,
-.material-symbols-sharp {
+.material-symbols-sharp,
+.material-symbols-filled,
+.material-symbols-two-tone {
   font-weight: normal;
   font-style: normal;
   font-size: 1.25rem; /* default size */
@@ -22,30 +30,35 @@
   font-feature-settings: 'liga';
   text-rendering: optimizeLegibility;
 
-  /* Default axes */
+  /* Default variable axes */
   font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
 }
 
-/* Utility classes */
+/* Optional single-class helper */
+.material-symbol { vertical-align: middle; }
+
+/* ---- Utilities (mix & match) ---- */
 
 /* Fill state */
-.ms-fill    { font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
-.ms-outline { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+.ms-fill    { font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0,  'opsz' 24; }
+.ms-outline { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0,  'opsz' 24; }
 
-/* Weight */
-.ms-light   { font-variation-settings: 'FILL' 0, 'wght' 200, 'GRAD' 0, 'opsz' 24; }
-.ms-regular { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
-.ms-bold    { font-variation-settings: 'FILL' 0, 'wght' 600, 'GRAD' 0, 'opsz' 24; }
+/* Weight/grade */
+.ms-light   { font-variation-settings: 'FILL' 0, 'wght' 200, 'GRAD' 0,  'opsz' 24; }
+.ms-regular { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0,  'opsz' 24; }
+.ms-bold    { font-variation-settings: 'FILL' 0, 'wght' 600, 'GRAD' 0,  'opsz' 24; }
+.ms-tight   { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' -25,'opsz' 24; }
+.ms-strong  { font-variation-settings: 'FILL' 1, 'wght' 650, 'GRAD' 0,  'opsz' 24; }
 
 /* Sizes */
 .ms-xs { font-size: 0.875rem; }
 .ms-sm { font-size: 1rem;     }
-.ms-md { font-size: 1.25rem;  }
+.ms-md { font-size: 1.25rem;  } /* default */
 .ms-lg { font-size: 1.5rem;   }
 .ms-xl { font-size: 2rem;     }
 .ms-2xl{ font-size: 3rem;     }
 
-/* Variable-driven helper */
+/* Variable-driven helper (fine-grained control) */
 .ms {
   font-size: var(--ms-size, 1.25rem);
   font-variation-settings:

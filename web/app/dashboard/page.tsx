@@ -1,10 +1,10 @@
 "use client";
 import React, { useEffect, useState } from "react";
-import { FlaticonArrowUpRight, FlaticonChevronLeft, FlaticonChevronRight, FlaticonChevronUp, FlaticonChevronDown } from '@/components/Icons';
+// Switched to MaterialIcon for all UI icons on this page
 import PrioritySelect from "@/components/PrioritySelect";
 import StatusSelect from "@/components/StatusSelect";
-import { IconFire, IconHourglass, IconCheck } from '@/components/Icons';
-import MaterialIcon from '@/components/MaterialIcon';
+// icon glyphs are rendered with MaterialIcon below
+import MaterialIcon, { ICON_KEYS, IconProvider } from '@/components/MaterialIcon';
 import IconBadge from '@/components/IconBadge';
 import { api } from "@/lib/api";
 import { useRouter } from "next/navigation";
@@ -315,7 +315,9 @@ export default function DashboardPage() {
     const idx = getSortIndex(k);
     const dir = getSortDir(k);
     if (idx >= 0) {
-        return dir === 'asc' ? <FlaticonChevronUp className="w-4 h-4 text-gray-700 dark:text-gray-100" /> : <FlaticonChevronDown className="w-4 h-4 text-gray-700 dark:text-gray-100" />;
+        return dir === 'asc'
+          ? <MaterialIcon name={ICON_KEYS.SORT_ASC} size={16} className="text-gray-700 dark:text-gray-100" />
+          : <MaterialIcon name={ICON_KEYS.SORT_DESC} size={16} className="text-gray-700 dark:text-gray-100" />;
       }
     return null;
   };
@@ -351,7 +353,8 @@ export default function DashboardPage() {
   };
 
   return (
-    <PageLayout
+      <IconProvider value={{ variant: 'outlined', size: 16 }}>
+        <PageLayout
       header={
         <HeaderBar
           currentUser={currentUser}
@@ -385,11 +388,7 @@ export default function DashboardPage() {
                     size="h-10 w-10"
                   >
                     <MaterialIcon
-                      name="assignment"
-                      variant="outlined"
-                      size={16}
-                      className="text-current"
-                      aria-label="Assignment"
+                      name={ICON_KEYS.ASSIGNMENT}
                     />
                   </IconBadge>
                   <div>
@@ -408,7 +407,7 @@ export default function DashboardPage() {
                     fg={"text-rose-700"}
                     size={"h-10 w-10"}
                   >
-                    <IconFire className="h-5 w-5" />
+                    <MaterialIcon name={ICON_KEYS.FIRE} size={18} className="text-rose-700" aria-hidden />
                   </IconBadge>
                   <div>
                     <div className="kpi-label text-rose-700">High Priority</div>
@@ -428,7 +427,7 @@ export default function DashboardPage() {
                     fg={"text-amber-800"}
                     size={"h-10 w-10"}
                   >
-                    <IconHourglass className="h-5 w-5" />
+                    <MaterialIcon name={ICON_KEYS.HOURGLASS} size={18} className="text-amber-800" aria-hidden />
                   </IconBadge>
                   <div>
                     <div className="kpi-label">Pending Actions</div>
@@ -445,7 +444,7 @@ export default function DashboardPage() {
                     fg={"text-emerald-800"}
                     size={"h-10 w-10"}
                   >
-                    <IconCheck className="h-5 w-5" />
+                    <MaterialIcon name={ICON_KEYS.CHECK} size={18} className="text-emerald-800" aria-hidden />
                   </IconBadge>
                   <div>
                     <div className="kpi-label">Closed This Week</div>
@@ -706,7 +705,7 @@ export default function DashboardPage() {
                                           aria-label="Open in Copilot"
                                           className="inline-flex items-center justify-center h-9 w-9 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                                         >
-                                          <FlaticonArrowUpRight className="w-4 h-4 text-gray-700 dark:text-gray-100" />
+                                          <MaterialIcon name={ICON_KEYS.OPEN} className="text-gray-700 dark:text-gray-100" aria-hidden />
                                         </button>
                                       </div>
                                     </div>
@@ -747,7 +746,7 @@ export default function DashboardPage() {
                                     </span>
                                   </div>
                                 </div>
-                                <div className="flex-shrink-0">
+                                    <div className="flex-shrink-0">
                                   <button
                                     type="button"
                                     onClick={(e) => {
@@ -758,7 +757,7 @@ export default function DashboardPage() {
                                     aria-label="Open in Copilot"
                                     className="inline-flex items-center justify-center h-9 w-9 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                                   >
-                                    <FlaticonArrowUpRight className="w-4 h-4 text-gray-700 dark:text-gray-100" />
+                                    <MaterialIcon name={ICON_KEYS.OPEN} className="text-gray-700 dark:text-gray-100" aria-hidden />
                                   </button>
                                 </div>
                               </div>
@@ -809,7 +808,7 @@ export default function DashboardPage() {
                               aria-label="Previous page"
                               className="p-2 rounded-md border bg-white dark:bg-gray-800 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 hover:bg-gray-100 dark:hover:bg-gray-800"
                             >
-                              <FlaticonChevronLeft className="w-4 h-4 text-gray-700 dark:text-gray-200" />
+                              <MaterialIcon name={ICON_KEYS.CHEVRON_LEFT} className="text-gray-700 dark:text-gray-200" aria-hidden />
                             </button>
 
                             <nav
@@ -850,7 +849,7 @@ export default function DashboardPage() {
                               aria-label="Next page"
                               className="p-2 rounded-md border bg-white dark:bg-gray-800 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 hover:bg-gray-100 dark:hover:bg-gray-800"
                             >
-                              <FlaticonChevronRight className="w-4 h-4 text-gray-700 dark:text-gray-200" />
+                              <MaterialIcon name={ICON_KEYS.CHEVRON_RIGHT} className="text-gray-700 dark:text-gray-200" aria-hidden />
                             </button>
                           </div>
                         </div>
@@ -887,5 +886,6 @@ export default function DashboardPage() {
         </div>
       </main>
     </PageLayout>
+    </IconProvider>
   );
 }
