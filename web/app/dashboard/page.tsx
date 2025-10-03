@@ -3,7 +3,8 @@ import React, { useEffect, useState } from "react";
 import { FlaticonArrowUpRight, FlaticonChevronLeft, FlaticonChevronRight, FlaticonChevronUp, FlaticonChevronDown } from '@/components/Icons';
 import PrioritySelect from "@/components/PrioritySelect";
 import StatusSelect from "@/components/StatusSelect";
-import { IconInbox, IconFire, IconHourglass, IconCheck } from '@/components/Icons';
+import { IconFire, IconHourglass, IconCheck } from '@/components/Icons';
+import MaterialIcon from '@/components/MaterialIcon';
 import IconBadge from '@/components/IconBadge';
 import { api } from "@/lib/api";
 import { useRouter } from "next/navigation";
@@ -356,8 +357,8 @@ export default function DashboardPage() {
           currentUser={currentUser}
           searchValue={search}
           onSearchChange={setSearch}
-          onLogoClick={() => router.push('/')}
-          onAdminClick={() => router.push('/admin')}
+          onLogoClick={() => router.push("/")}
+          onAdminClick={() => router.push("/admin")}
           onToggleDarkMode={toggleDarkMode}
           onLogout={doLogout}
         />
@@ -365,292 +366,526 @@ export default function DashboardPage() {
       backgroundVariant="blue-split"
     >
       <main className="p-10 mt-6 sm:mt-8 md:mt-12">
-          <div className="max-w-7xl mx-auto">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 items-start">
-              <div className="sm:col-span-2 flex flex-col gap-6">
-                {/* KPIs as direct children of the left column */}
-                <div data-section="kpi-cards" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                  <button onClick={() => applyCardFilter('assigned')} className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all text-left flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600">
-                    <IconBadge gradient={'from-blue-100 to-blue-50'} ring={'ring-blue-200'} fg={'text-blue-700'} size={'h-10 w-10'}>
-                      <IconInbox className="h-5 w-5" />
-                    </IconBadge>
-                    <div>
-                      <div className="kpi-label">Alerts Assigned</div>
-                      <div className="kpi-number mt-1">{totalAssigned}</div>
-                    </div>
-                  </button>
+        <div className="max-w-7xl mx-auto">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 items-start">
+            <div className="sm:col-span-2 flex flex-col gap-6">
+              {/* KPIs as direct children of the left column */}
+              <div
+                data-section="kpi-cards"
+                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
+              >
+                <button
+                  onClick={() => applyCardFilter("assigned")}
+                  className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all text-left flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600"
+                >
+                  <IconBadge
+                    gradient="from-blue-100 to-blue-50"
+                    ring="ring-blue-200"
+                    fg="text-blue-700"
+                    size="h-10 w-10"
+                  >
+                    <MaterialIcon
+                      name="assignment"
+                      variant="outlined"
+                      size={16}
+                      className="text-current"
+                      aria-label="Assignment"
+                    />
+                  </IconBadge>
+                  <div>
+                    <div className="kpi-label">Alerts Assigned</div>
+                    <div className="kpi-number mt-1">{totalAssigned}</div>
+                  </div>
+                </button>
 
-                  <button onClick={() => applyCardFilter('high')} className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all text-left flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600">
-                    <IconBadge gradient={'from-rose-100 to-rose-50'} ring={'ring-rose-200'} fg={'text-rose-700'} size={'h-10 w-10'}>
-                      <IconFire className="h-5 w-5" />
-                    </IconBadge>
-                    <div>
-                      <div className="kpi-label text-rose-700">High Priority</div>
-                      <div className="kpi-number mt-1 text-rose-700">{highPriority}</div>
+                <button
+                  onClick={() => applyCardFilter("high")}
+                  className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all text-left flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600"
+                >
+                  <IconBadge
+                    gradient={"from-rose-100 to-rose-50"}
+                    ring={"ring-rose-200"}
+                    fg={"text-rose-700"}
+                    size={"h-10 w-10"}
+                  >
+                    <IconFire className="h-5 w-5" />
+                  </IconBadge>
+                  <div>
+                    <div className="kpi-label text-rose-700">High Priority</div>
+                    <div className="kpi-number mt-1 text-rose-700">
+                      {highPriority}
                     </div>
-                  </button>
+                  </div>
+                </button>
 
-                  <button onClick={() => applyCardFilter('pending')} className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all text-left flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600">
-                    <IconBadge gradient={'from-amber-100 to-amber-50'} ring={'ring-amber-200'} fg={'text-amber-800'} size={'h-10 w-10'}>
-                      <IconHourglass className="h-5 w-5" />
-                    </IconBadge>
-                    <div>
-                      <div className="kpi-label">Pending Actions</div>
-                      <div className="kpi-number mt-1 text-amber-800">{pendingActions}</div>
+                <button
+                  onClick={() => applyCardFilter("pending")}
+                  className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all text-left flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600"
+                >
+                  <IconBadge
+                    gradient={"from-amber-100 to-amber-50"}
+                    ring={"ring-amber-200"}
+                    fg={"text-amber-800"}
+                    size={"h-10 w-10"}
+                  >
+                    <IconHourglass className="h-5 w-5" />
+                  </IconBadge>
+                  <div>
+                    <div className="kpi-label">Pending Actions</div>
+                    <div className="kpi-number mt-1 text-amber-800">
+                      {pendingActions}
                     </div>
-                  </button>
+                  </div>
+                </button>
 
-                  <button className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all text-left flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600">
-                    <IconBadge gradient={'from-emerald-100 to-emerald-50'} ring={'ring-emerald-200'} fg={'text-emerald-800'} size={'h-10 w-10'}>
-                      <IconCheck className="h-5 w-5" />
-                    </IconBadge>
-                    <div>
-                      <div className="kpi-label">Closed This Week</div>
-                      <div className="kpi-number mt-1 text-emerald-800">{closedThisWeek}</div>
+                <button className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all text-left flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600">
+                  <IconBadge
+                    gradient={"from-emerald-100 to-emerald-50"}
+                    ring={"ring-emerald-200"}
+                    fg={"text-emerald-800"}
+                    size={"h-10 w-10"}
+                  >
+                    <IconCheck className="h-5 w-5" />
+                  </IconBadge>
+                  <div>
+                    <div className="kpi-label">Closed This Week</div>
+                    <div className="kpi-number mt-1 text-emerald-800">
+                      {closedThisWeek}
                     </div>
-                  </button>
+                  </div>
+                </button>
+              </div>
+
+              <div
+                data-section="alerts-card"
+                className="rounded-2xl bg-[#e2e7f5] dark:bg-gray-900/70 p-6 shadow-sm border border-[#d5dbe9] dark:border-gray-800 w-full max-w-4xl mx-auto space-y-4"
+              >
+                <div
+                  data-section="filters"
+                  className="flex flex-col sm:flex-row items-start sm:items-center gap-3 mb-8"
+                >
+                  <div className="flex items-center gap-2 w-full sm:w-auto">
+                    <div>
+                      <PrioritySelect
+                        value={priorityFilter}
+                        onChange={(v) => setPriorityFilter(v)}
+                      />
+                    </div>
+
+                    <div>
+                      <StatusSelect
+                        value={normalizeFilter(statusFilter as string)}
+                        onChange={(v) => setStatusFilter(v)}
+                      />
+                    </div>
+                  </div>
+                  {/* Removed top inline showing count per request; footer still displays overall range */}
                 </div>
 
-  <div data-section="alerts-card" className="rounded-2xl bg-[#e2e7f5] dark:bg-gray-900/70 p-6 shadow-sm border border-[#d5dbe9] dark:border-gray-800 w-full max-w-4xl mx-auto space-y-4">
-                    <div data-section="filters" className="flex flex-col sm:flex-row items-start sm:items-center gap-3 mb-8">
-                          <div className="flex items-center gap-2 w-full sm:w-auto">
-                        <div>
-                          <PrioritySelect value={priorityFilter} onChange={(v) => setPriorityFilter(v)} />
-                        </div>
-
-                        <div>
-                          <StatusSelect value={normalizeFilter(statusFilter as string)} onChange={(v) => setStatusFilter(v)} />
-                        </div>
-                      </div>
-                      {/* Removed top inline showing count per request; footer still displays overall range */}
+                <div className="mt-4">
+                  {loading ? (
+                    <div className="p-6 bg-white rounded-lg border dark:bg-gray-800 dark:text-gray-200 dark:border-gray-800">
+                      Loading...
                     </div>
-
-                    <div className="mt-4">
-                      {loading ? (
-                        <div className="p-6 bg-white rounded-lg border dark:bg-gray-800 dark:text-gray-200 dark:border-gray-800">Loading...</div>
-                      ) : filteredCases.length === 0 ? (
-                        <div className="p-6 bg-white rounded-lg border text-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:border-gray-800">No alerts match your filters.</div>
-                      ) : (
-                        <>
-                        {/* Table card wrapper (only around the table, preserves surrounding layout) */}
-                        <div data-section="alerts-table" className="w-full overflow-hidden rounded-xl">
-                          {/* Desktop/tablet view: visible from md+ */}
-                          <div className="hidden md:block w-full overflow-x-auto">
-                            <div role="table" className="w-full">
-                              {/* header row (grid) */}
-                              <div role="rowgroup" className="sticky top-0 z-10 bg-transparent">
-                                <div role="row" className="grid grid-cols-[repeat(5,1fr)_3.5rem] gap-3 items-center px-3 py-1.5 text-sm font-medium text-gray-600 dark:text-gray-300">
-                                  <div
-                                    role="columnheader"
-                                    tabIndex={0}
-                                    onClick={() => toggleSort('id')}
-                                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSort('id'); } }}
-                                    aria-sort={getSortIndex('id') >= 0 ? (getSortDir('id') === 'asc' ? 'ascending' : 'descending') : 'none'}
-                                    className="cursor-pointer flex items-center justify-between"
-                                  >
-                                    <span className="ml-1">Alert ID</span>
-                                    <div className="ml-2"><SortIcon k={'id'} /></div>
+                  ) : filteredCases.length === 0 ? (
+                    <div className="p-6 bg-white rounded-lg border text-gray-600 dark:bg-gray-800 dark:text-gray-200 dark:border-gray-800">
+                      No alerts match your filters.
+                    </div>
+                  ) : (
+                    <>
+                      {/* Table card wrapper (only around the table, preserves surrounding layout) */}
+                      <div
+                        data-section="alerts-table"
+                        className="w-full overflow-hidden rounded-xl"
+                      >
+                        {/* Desktop/tablet view: visible from md+ */}
+                        <div className="hidden md:block w-full overflow-x-auto">
+                          <div role="table" className="w-full">
+                            {/* header row (grid) */}
+                            <div
+                              role="rowgroup"
+                              className="sticky top-0 z-10 bg-transparent"
+                            >
+                              <div
+                                role="row"
+                                className="grid grid-cols-[repeat(5,1fr)_3.5rem] gap-3 items-center px-3 py-1.5 text-sm font-medium text-gray-600 dark:text-gray-300"
+                              >
+                                <div
+                                  role="columnheader"
+                                  tabIndex={0}
+                                  onClick={() => toggleSort("id")}
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Enter" || e.key === " ") {
+                                      e.preventDefault();
+                                      toggleSort("id");
+                                    }
+                                  }}
+                                  aria-sort={
+                                    getSortIndex("id") >= 0
+                                      ? getSortDir("id") === "asc"
+                                        ? "ascending"
+                                        : "descending"
+                                      : "none"
+                                  }
+                                  className="cursor-pointer flex items-center justify-between"
+                                >
+                                  <span className="ml-1">Alert ID</span>
+                                  <div className="ml-2">
+                                    <SortIcon k={"id"} />
                                   </div>
-
-                                  <div
-                                    role="columnheader"
-                                    tabIndex={0}
-                                    onClick={() => toggleSort('merchant')}
-                                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSort('merchant'); } }}
-                                    aria-sort={getSortIndex('merchant') >= 0 ? (getSortDir('merchant') === 'asc' ? 'ascending' : 'descending') : 'none'}
-                                    className="cursor-pointer flex items-center justify-between"
-                                  >
-                                    <span className="">Merchant</span>
-                                    <div className="ml-2"><SortIcon k={'merchant'} /></div>
-                                  </div>
-
-                                  <div
-                                    role="columnheader"
-                                    tabIndex={0}
-                                    onClick={() => toggleSort('priority')}
-                                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSort('priority'); } }}
-                                    aria-sort={getSortIndex('priority') >= 0 ? (getSortDir('priority') === 'asc' ? 'ascending' : 'descending') : 'none'}
-                                    className="cursor-pointer flex items-center justify-between"
-                                  >
-                                    <span className="">Priority</span>
-                                    <div className="ml-2"><SortIcon k={'priority'} /></div>
-                                  </div>
-
-                                  <div
-                                    role="columnheader"
-                                    tabIndex={0}
-                                    onClick={() => toggleSort('status')}
-                                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSort('status'); } }}
-                                    aria-sort={getSortIndex('status') >= 0 ? (getSortDir('status') === 'asc' ? 'ascending' : 'descending') : 'none'}
-                                    className="cursor-pointer flex items-center justify-between"
-                                  >
-                                    <span className="">Status</span>
-                                    <div className="ml-2"><SortIcon k={'status'} /></div>
-                                  </div>
-
-                                  <div
-                                    role="columnheader"
-                                    tabIndex={0}
-                                    onClick={() => toggleSort('sla')}
-                                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSort('sla'); } }}
-                                    aria-sort={getSortIndex('sla') >= 0 ? (getSortDir('sla') === 'asc' ? 'ascending' : 'descending') : 'none'}
-                                    className="cursor-pointer flex items-center justify-between"
-                                  >
-                                    <span className="">SLA (hrs)</span>
-                                    <div className="ml-2"><SortIcon k={'sla'} /></div>
-                                  </div>
-
-                                  <div className="text-center">Copilot</div>
                                 </div>
-                              </div>
 
-                              {/* body: card-like rows that use the same grid template */}
-                              <div role="rowgroup" className="mt-4">
-                                {paginatedCases.map((c: CaseType) => (
-                                  <div role="row" key={c.alert_id} className="mb-4">
-                                    <div
-                                      tabIndex={0}
-                                      role="button"
-                                      onClick={() => openAlert(c.alert_id)}
-                                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openAlert(c.alert_id); } }}
-                                      className="p-3 bg-white dark:bg-gray-900 rounded-xl shadow-sm cursor-pointer transform-gpu transition-transform duration-200 hover:-translate-y-1 hover:shadow-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 will-change-transform"
-                                    >
-                                      <div className="grid grid-cols-[repeat(5,1fr)_3.5rem] gap-3 items-center">
-                                        <div className="font-mono text-sm text-gray-700 dark:text-gray-300">{c.alert_id}</div>
-                                        <div className="text-sm font-medium text-gray-700 dark:text-gray-300">{toProperCase(c.customer_name || c.merchant) || '—'}</div>
-                                        <div className="text-sm">
-                                          <span className={getPriorityColor(c.priority || c.severity)}>{(c.priority || c.severity) ? toProperCase(c.priority || c.severity) : '—'}</span>
-                                        </div>
-                                        <div className="text-sm text-gray-700 dark:text-gray-300">{toProperCase(c.status) || 'Open'}</div>
-                                        <div className="text-sm">
-                                          <span className={getSLAColor(c.sla_target_hours)}>{c.sla_target_hours != null ? c.sla_target_hours : '—'}</span>
-                                        </div>
-                                        <div className="flex justify-center">
-                                          <button
-                                            type="button"
-                                            onClick={(e) => { e.stopPropagation(); openAlert(c.alert_id); }}
-                                            title="Open in Copilot"
-                                            aria-label="Open in Copilot"
-                                            className="inline-flex items-center justify-center h-9 w-9 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-                                          >
-                                            <FlaticonArrowUpRight className="w-4 h-4 text-gray-700 dark:text-gray-100" />
-                                          </button>
-                                        </div>
+                                <div
+                                  role="columnheader"
+                                  tabIndex={0}
+                                  onClick={() => toggleSort("merchant")}
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Enter" || e.key === " ") {
+                                      e.preventDefault();
+                                      toggleSort("merchant");
+                                    }
+                                  }}
+                                  aria-sort={
+                                    getSortIndex("merchant") >= 0
+                                      ? getSortDir("merchant") === "asc"
+                                        ? "ascending"
+                                        : "descending"
+                                      : "none"
+                                  }
+                                  className="cursor-pointer flex items-center justify-between"
+                                >
+                                  <span className="">Merchant</span>
+                                  <div className="ml-2">
+                                    <SortIcon k={"merchant"} />
+                                  </div>
+                                </div>
+
+                                <div
+                                  role="columnheader"
+                                  tabIndex={0}
+                                  onClick={() => toggleSort("priority")}
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Enter" || e.key === " ") {
+                                      e.preventDefault();
+                                      toggleSort("priority");
+                                    }
+                                  }}
+                                  aria-sort={
+                                    getSortIndex("priority") >= 0
+                                      ? getSortDir("priority") === "asc"
+                                        ? "ascending"
+                                        : "descending"
+                                      : "none"
+                                  }
+                                  className="cursor-pointer flex items-center justify-between"
+                                >
+                                  <span className="">Priority</span>
+                                  <div className="ml-2">
+                                    <SortIcon k={"priority"} />
+                                  </div>
+                                </div>
+
+                                <div
+                                  role="columnheader"
+                                  tabIndex={0}
+                                  onClick={() => toggleSort("status")}
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Enter" || e.key === " ") {
+                                      e.preventDefault();
+                                      toggleSort("status");
+                                    }
+                                  }}
+                                  aria-sort={
+                                    getSortIndex("status") >= 0
+                                      ? getSortDir("status") === "asc"
+                                        ? "ascending"
+                                        : "descending"
+                                      : "none"
+                                  }
+                                  className="cursor-pointer flex items-center justify-between"
+                                >
+                                  <span className="">Status</span>
+                                  <div className="ml-2">
+                                    <SortIcon k={"status"} />
+                                  </div>
+                                </div>
+
+                                <div
+                                  role="columnheader"
+                                  tabIndex={0}
+                                  onClick={() => toggleSort("sla")}
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Enter" || e.key === " ") {
+                                      e.preventDefault();
+                                      toggleSort("sla");
+                                    }
+                                  }}
+                                  aria-sort={
+                                    getSortIndex("sla") >= 0
+                                      ? getSortDir("sla") === "asc"
+                                        ? "ascending"
+                                        : "descending"
+                                      : "none"
+                                  }
+                                  className="cursor-pointer flex items-center justify-between"
+                                >
+                                  <span className="">SLA (hrs)</span>
+                                  <div className="ml-2">
+                                    <SortIcon k={"sla"} />
+                                  </div>
+                                </div>
+
+                                <div className="text-center">Copilot</div>
+                              </div>
+                            </div>
+
+                            {/* body: card-like rows that use the same grid template */}
+                            <div role="rowgroup" className="mt-4">
+                              {paginatedCases.map((c: CaseType) => (
+                                <div
+                                  role="row"
+                                  key={c.alert_id}
+                                  className="mb-4"
+                                >
+                                  <div
+                                    tabIndex={0}
+                                    role="button"
+                                    onClick={() => openAlert(c.alert_id)}
+                                    onKeyDown={(e) => {
+                                      if (e.key === "Enter" || e.key === " ") {
+                                        e.preventDefault();
+                                        openAlert(c.alert_id);
+                                      }
+                                    }}
+                                    className="p-3 bg-white dark:bg-gray-900 rounded-xl shadow-sm cursor-pointer transform-gpu transition-transform duration-200 hover:-translate-y-1 hover:shadow-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 will-change-transform"
+                                  >
+                                    <div className="grid grid-cols-[repeat(5,1fr)_3.5rem] gap-3 items-center">
+                                      <div className="font-mono text-sm text-gray-700 dark:text-gray-300">
+                                        {c.alert_id}
+                                      </div>
+                                      <div className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                                        {toProperCase(
+                                          c.customer_name || c.merchant
+                                        ) || "—"}
+                                      </div>
+                                      <div className="text-sm">
+                                        <span
+                                          className={getPriorityColor(
+                                            c.priority || c.severity
+                                          )}
+                                        >
+                                          {c.priority || c.severity
+                                            ? toProperCase(
+                                                c.priority || c.severity
+                                              )
+                                            : "—"}
+                                        </span>
+                                      </div>
+                                      <div className="text-sm text-gray-700 dark:text-gray-300">
+                                        {toProperCase(c.status) || "Open"}
+                                      </div>
+                                      <div className="text-sm">
+                                        <span
+                                          className={getSLAColor(
+                                            c.sla_target_hours
+                                          )}
+                                        >
+                                          {c.sla_target_hours != null
+                                            ? c.sla_target_hours
+                                            : "—"}
+                                        </span>
+                                      </div>
+                                      <div className="flex justify-center">
+                                        <button
+                                          type="button"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            openAlert(c.alert_id);
+                                          }}
+                                          title="Open in Copilot"
+                                          aria-label="Open in Copilot"
+                                          className="inline-flex items-center justify-center h-9 w-9 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                                        >
+                                          <FlaticonArrowUpRight className="w-4 h-4 text-gray-700 dark:text-gray-100" />
+                                        </button>
                                       </div>
                                     </div>
                                   </div>
-                                ))}
-                              </div>
+                                </div>
+                              ))}
                             </div>
                           </div>
+                        </div>
 
-                          {/* Mobile view: stacked cards for small screens */}
-                          <div className="md:hidden space-y-2 pb-3">
-                            {paginatedCases.map((c: CaseType) => (
-                              <div
-                                key={`mobile-${c.alert_id}`}
-                                onClick={() => openAlert(c.alert_id)}
-                                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openAlert(c.alert_id); } }}
-                                tabIndex={0}
-                                aria-label={`Open alert ${c.alert_id} in Copilot`}
-                                className="p-3 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-full shadow-sm cursor-pointer transform-gpu transition-transform duration-200 hover:-translate-y-1 hover:shadow-xl filter hover:brightness-105 dark:hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 will-change-transform"
-                              >
-                                <div className="flex items-start gap-3">
-                                  <div className="flex-1">
-                                    <div className="text-sm font-semibold text-gray-800 dark:text-gray-100 text-left">{toProperCase(c.customer_name || c.merchant) || '—'}</div>
-                                    <div className="mt-1 text-xs text-gray-600 dark:text-gray-300 text-left">Alert: <span className="font-mono text-xs text-gray-700 dark:text-gray-200">{c.alert_id}</span></div>
+                        {/* Mobile view: stacked cards for small screens */}
+                        <div className="md:hidden space-y-2 pb-3">
+                          {paginatedCases.map((c: CaseType) => (
+                            <div
+                              key={`mobile-${c.alert_id}`}
+                              onClick={() => openAlert(c.alert_id)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter" || e.key === " ") {
+                                  e.preventDefault();
+                                  openAlert(c.alert_id);
+                                }
+                              }}
+                              tabIndex={0}
+                              aria-label={`Open alert ${c.alert_id} in Copilot`}
+                              className="p-3 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-full shadow-sm cursor-pointer transform-gpu transition-transform duration-200 hover:-translate-y-1 hover:shadow-xl filter hover:brightness-105 dark:hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 will-change-transform"
+                            >
+                              <div className="flex items-start gap-3">
+                                <div className="flex-1">
+                                  <div className="text-sm font-semibold text-gray-800 dark:text-gray-100 text-left">
+                                    {toProperCase(
+                                      c.customer_name || c.merchant
+                                    ) || "—"}
                                   </div>
-                                  <div className="flex-shrink-0">
-                                    <button
-                                      type="button"
-                                      onClick={(e) => { e.stopPropagation(); openAlert(c.alert_id); }}
-                                      title="Open in Copilot"
-                                      aria-label="Open in Copilot"
-                                      className="inline-flex items-center justify-center h-9 w-9 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-                                    >
-                                      <FlaticonArrowUpRight className="w-4 h-4 text-gray-700 dark:text-gray-100" />
-                                    </button>
-                                  </div>
-                                </div>
-                                  <div className="mt-3 flex items-center gap-4">
-                                  <div className="text-sm text-gray-700 dark:text-gray-300 text-left">{toProperCase(c.status) || 'Open'}</div>
-                                  <div>
-                                    <span className={getSLAColor(c.sla_target_hours)}>{c.sla_target_hours != null ? `${c.sla_target_hours}h` : 'SLA —'}</span>
+                                  <div className="mt-1 text-xs text-gray-600 dark:text-gray-300 text-left">
+                                    Alert:{" "}
+                                    <span className="font-mono text-xs text-gray-700 dark:text-gray-200">
+                                      {c.alert_id}
+                                    </span>
                                   </div>
                                 </div>
-                                <div className="mt-2"> 
-                                  <span className={getPriorityColor(c.priority || c.severity)}>{(c.priority || c.severity) ? toProperCase(c.priority || c.severity) : '—'}</span>
+                                <div className="flex-shrink-0">
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      openAlert(c.alert_id);
+                                    }}
+                                    title="Open in Copilot"
+                                    aria-label="Open in Copilot"
+                                    className="inline-flex items-center justify-center h-9 w-9 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                                  >
+                                    <FlaticonArrowUpRight className="w-4 h-4 text-gray-700 dark:text-gray-100" />
+                                  </button>
                                 </div>
                               </div>
-                            ))}
+                              <div className="mt-3 flex items-center gap-4">
+                                <div className="text-sm text-gray-700 dark:text-gray-300 text-left">
+                                  {toProperCase(c.status) || "Open"}
+                                </div>
+                                <div>
+                                  <span
+                                    className={getSLAColor(c.sla_target_hours)}
+                                  >
+                                    {c.sla_target_hours != null
+                                      ? `${c.sla_target_hours}h`
+                                      : "SLA —"}
+                                  </span>
+                                </div>
+                              </div>
+                              <div className="mt-2">
+                                <span
+                                  className={getPriorityColor(
+                                    c.priority || c.severity
+                                  )}
+                                >
+                                  {c.priority || c.severity
+                                    ? toProperCase(c.priority || c.severity)
+                                    : "—"}
+                                </span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+
+                        {/* Footer: pagination in"Update the grid layout so that both the main content (div className='sm:col-span-2 flex flex-col gap-6') and the sidebar (div className='sm:col-span-1 flex flex-col gap-4') stack vertically under the search bar. Remove the side-by-side grid layout and make each take full width (col-span-full). Maintain vertical spacing (gap-6) between them. KPI cards and the alert table should appear first, followed by AI Insights/Notifications." card */}
+                        <div className="border-t border-gray-100 dark:border-gray-800 px-0 py-2 bg-transparent flex items-center justify-between">
+                          <div className="text-sm text-gray-600 dark:text-gray-300">
+                            Showing{" "}
+                            <span className="font-medium text-gray-700 dark:text-gray-200">
+                              {startIndex}-{endIndex}
+                            </span>{" "}
+                            of {filteredCases.length}
                           </div>
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() =>
+                                setCurrentPage((p) => Math.max(1, p - 1))
+                              }
+                              disabled={currentPage === 1}
+                              aria-label="Previous page"
+                              className="p-2 rounded-md border bg-white dark:bg-gray-800 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 hover:bg-gray-100 dark:hover:bg-gray-800"
+                            >
+                              <FlaticonChevronLeft className="w-4 h-4 text-gray-700 dark:text-gray-200" />
+                            </button>
 
-                          {/* Footer: pagination in"Update the grid layout so that both the main content (div className='sm:col-span-2 flex flex-col gap-6') and the sidebar (div className='sm:col-span-1 flex flex-col gap-4') stack vertically under the search bar. Remove the side-by-side grid layout and make each take full width (col-span-full). Maintain vertical spacing (gap-6) between them. KPI cards and the alert table should appear first, followed by AI Insights/Notifications." card */}
-                          <div className="border-t border-gray-100 dark:border-gray-800 px-0 py-2 bg-transparent flex items-center justify-between">
-                            <div className="text-sm text-gray-600 dark:text-gray-300">Showing <span className="font-medium text-gray-700 dark:text-gray-200">{startIndex}-{endIndex}</span> of {filteredCases.length}</div>
-                            <div className="flex items-center gap-2">
-                              <button
-                                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                                disabled={currentPage === 1}
-                                aria-label="Previous page"
-                                className="p-2 rounded-md border bg-white dark:bg-gray-800 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 hover:bg-gray-100 dark:hover:bg-gray-800"
-                              >
-                                <FlaticonChevronLeft className="w-4 h-4 text-gray-700 dark:text-gray-200" />
-                              </button>
-
-                              <nav aria-label="Pagination" className="flex items-center gap-1">
-                                {Array.from({ length: totalPages }).map((_, i) => {
+                            <nav
+                              aria-label="Pagination"
+                              className="flex items-center gap-1"
+                            >
+                              {Array.from({ length: totalPages }).map(
+                                (_, i) => {
                                   const page = i + 1;
                                   const isActive = currentPage === page;
                                   return (
                                     <button
                                       key={i}
                                       onClick={() => setCurrentPage(page)}
-                                      aria-current={isActive ? 'page' : undefined}
-                                      className={`px-3 py-1 rounded-md text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${isActive ? 'bg-[#09214f] text-white dark:bg-[#09214f]' : 'bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200'} border`}
+                                      aria-current={
+                                        isActive ? "page" : undefined
+                                      }
+                                      className={`px-3 py-1 rounded-md text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                                        isActive
+                                          ? "bg-[#09214f] text-white dark:bg-[#09214f]"
+                                          : "bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200"
+                                      } border`}
                                     >
                                       {page}
                                     </button>
                                   );
-                                })}
-                              </nav>
+                                }
+                              )}
+                            </nav>
 
-                              <button
-                                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                                disabled={currentPage === totalPages}
-                                aria-label="Next page"
-                                className="p-2 rounded-md border bg-white dark:bg-gray-800 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 hover:bg-gray-100 dark:hover:bg-gray-800"
-                              >
-                                <FlaticonChevronRight className="w-4 h-4 text-gray-700 dark:text-gray-200" />
-                              </button>
-                            </div>
+                            <button
+                              onClick={() =>
+                                setCurrentPage((p) =>
+                                  Math.min(totalPages, p + 1)
+                                )
+                              }
+                              disabled={currentPage === totalPages}
+                              aria-label="Next page"
+                              className="p-2 rounded-md border bg-white dark:bg-gray-800 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 hover:bg-gray-100 dark:hover:bg-gray-800"
+                            >
+                              <FlaticonChevronRight className="w-4 h-4 text-gray-700 dark:text-gray-200" />
+                            </button>
                           </div>
                         </div>
-
-                        
-                        </>
-                      )}
-                    </div>
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
+            </div>
 
-              <div className="sm:col-span-1 flex flex-col gap-4">
-                <div data-section="ai-insights" className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600 sticky top-6">
-                  <h3 className="font-semibold mb-2">AI Insights</h3>
-                  <ul className="space-y-2 text-sm text-gray-700 dark:text-gray-300">
-                    <li>3 cases flagged with unusual transaction patterns</li>
-                    <li>2 accounts show suspicious activity</li>
-                    <li>Copilot suggests reviewing high-value refunds first</li>
-                  </ul>
-                </div>
-                <div data-section="notifications" className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600 sticky top-40">
-                  <h3 className="font-semibold mb-2">Notifications</h3>
-                  <div className="text-sm text-gray-600 dark:text-gray-300">No new system alerts</div>
+            <div className="sm:col-span-1 flex flex-col gap-4">
+              <div
+                data-section="ai-insights"
+                className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600 sticky top-6"
+              >
+                <h3 className="font-semibold mb-2">AI Insights</h3>
+                <ul className="space-y-2 text-sm text-gray-700 dark:text-gray-300">
+                  <li>3 cases flagged with unusual transaction patterns</li>
+                  <li>2 accounts show suspicious activity</li>
+                  <li>Copilot suggests reviewing high-value refunds first</li>
+                </ul>
+              </div>
+              <div
+                data-section="notifications"
+                className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600 sticky top-40"
+              >
+                <h3 className="font-semibold mb-2">Notifications</h3>
+                <div className="text-sm text-gray-600 dark:text-gray-300">
+                  No new system alerts
                 </div>
               </div>
             </div>
           </div>
-        </main>
+        </div>
+      </main>
     </PageLayout>
   );
 }
