@@ -427,7 +427,7 @@ export default function DashboardPage() {
                     fg={"text-amber-800"}
                     size={"h-10 w-10"}
                   >
-                    <MaterialIcon name={ICON_KEYS.HOURGLASS} size={18} className="text-amber-800" aria-hidden />
+                    <MaterialIcon name={ICON_KEYS.PENDING_ACTIONS} size={18} className="text-amber-800" aria-hidden />
                   </IconBadge>
                   <div>
                     <div className="kpi-label">Pending Actions</div>

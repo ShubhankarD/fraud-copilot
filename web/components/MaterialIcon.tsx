@@ -14,8 +14,9 @@ export const DEFAULT_ICON_NAME_MAP = {
   external: "open_in_new",
   // KPI / illustrative
   fire: "whatshot",
+  pending_actions: "pending_actions",
   hourglass: "hourglass_empty",
-  check: "check",
+  check: "check_circle",
   warning: "warning",
   assignment: "assignment",
 } as const;
@@ -42,7 +43,7 @@ export const ICON_KEY_LIST = Object.keys(DEFAULT_ICON_NAME_MAP) as IconKey[];
 export type IconNameMap = Partial<Record<IconKey, string>>;
 
 export type IconConfig = {
-  variant?: "outlined" | "rounded" | "sharp" | "filled" | "two-tone";
+  variant?: "outlined" | "rounded"; // limited to two variants
   size?: number | string;
   className?: string;
   nameMap?: IconNameMap; // only known keys are overridable
@@ -75,7 +76,7 @@ export function useIconConfig(): IconConfig {
 type MaterialIconProps = React.HTMLAttributes<HTMLSpanElement> & {
   // Allow logical keys (preferred) or raw Material names (fallback)
   name: IconKey | string;
-  variant?: "outlined" | "rounded" | "sharp" | "filled" | "two-tone";
+  variant?: "outlined" | "rounded";
   size?: number | string; // px or CSS size string
   className?: string;
 };
@@ -90,7 +91,8 @@ export default function MaterialIcon(props: MaterialIconProps) {
     ...rest
   } = props;
 
-  const variant = propVariant ?? cfg.variant ?? "outlined";
+  let variant: "outlined" | "rounded" = (propVariant ?? cfg.variant ?? "outlined");
+  if (variant !== "outlined" && variant !== "rounded") variant = "outlined"; // safety clamp
   const size = typeof propSize !== "undefined" ? propSize : (cfg.size ?? 20);
 
   // separate ARIA from other props
@@ -116,6 +118,7 @@ export default function MaterialIcon(props: MaterialIconProps) {
     rawName
   ).toString();
 
+  // Use Google-provided variant class names (material-symbols-outlined, -rounded, -sharp, -filled, -two-tone)
   const variantClass = `material-symbols-${variant}`;
   const style: React.CSSProperties = useMemo(
     () => ({
@@ -137,7 +140,7 @@ export default function MaterialIcon(props: MaterialIconProps) {
 
   return (
     <span
-      className={`${variantClass} material-symbols ${mergedClassName}`}
+  className={`${variantClass} ${mergedClassName}`}
       style={style}
       aria-hidden={finalAriaHidden}
       {...(roleProp ? { role: roleProp } : {})}
