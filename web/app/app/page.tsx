@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useMemo } from 'react';
 import ChatWindow, { ChatWindowHandle } from '../../components/ChatWindow';
 import HeaderBar from '../../components/HeaderBar';
 import PageLayout from '../../components/PageLayout';
@@ -178,6 +178,42 @@ function AppShell() {
     }
   }, [cases, selected]);
 
+  // --- Data-driven fraud score risk tiers (percentile-based) ---
+  const fraudScores = useMemo(() => (
+    cases.map(c => c.fraud_score).filter((v): v is number => typeof v === 'number' && !isNaN(v))
+  ), [cases]);
+
+  const fraudPercentiles = useMemo(() => {
+    if (fraudScores.length < 8) return null; // fallback for small sample sizes
+    const sorted = [...fraudScores].sort((a,b)=>a-b);
+    const pct = (p: number) => {
+      if (sorted.length === 0) return undefined;
+      const idx = (sorted.length - 1) * p;
+      const lo = Math.floor(idx); const hi = Math.ceil(idx);
+      if (lo === hi) return sorted[lo];
+      const w = idx - lo; return sorted[lo] * (1 - w) + sorted[hi] * w;
+    };
+    return {
+      p60: pct(0.60) ?? 0,
+      p90: pct(0.90) ?? 0,
+    };
+  }, [fraudScores]);
+
+  const fraudToneInfo = useMemo(() => {
+    const fs = selected?.fraud_score;
+    if (fs == null || isNaN(fs)) return { tone: 'neutral' as const, subtitle: undefined };
+    if (fraudPercentiles) {
+      // Percentile driven tiers
+      if (fs >= fraudPercentiles.p90) return { tone: 'high' as const, subtitle: 'High Risk (top 10%)' };
+      if (fs >= fraudPercentiles.p60) return { tone: 'medium' as const, subtitle: 'Elevated (top 40%)' };
+      return { tone: 'low' as const, subtitle: 'Lower Risk' };
+    }
+    // Fallback static thresholds when not enough data
+    if (fs >= 75) return { tone: 'high' as const, subtitle: 'High Risk' };
+    if (fs >= 40) return { tone: 'medium' as const, subtitle: 'Elevated' };
+    return { tone: 'low' as const, subtitle: 'Low Risk' };
+  }, [selected?.fraud_score, fraudPercentiles]);
+
   return (
     <PageLayout
       header={
@@ -207,14 +243,8 @@ function AppShell() {
                 label="Fraud Score"
                 icon="🧪"
                 value={selected?.fraud_score != null ? String(selected.fraud_score) : '—'}
-                tone={(() => {
-                  const fs = selected?.fraud_score;
-                  if (fs == null) return 'neutral';
-                  if (fs >= 75) return 'high';
-                  if (fs >= 40) return 'medium';
-                  return 'low';
-                })()}
-                subtitle={selected?.fraud_score != null ? ((fs:number)=> fs>=75? 'High Risk': fs>=40? 'Elevated':'Low Risk')(selected.fraud_score) : undefined}
+                tone={fraudToneInfo.tone as MetricTone}
+                subtitle={fraudToneInfo.subtitle}
               />
               {/* Prior Disputes */}
               <CaseMetricCard
