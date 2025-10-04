@@ -40,3 +40,28 @@ body {
 /* Hide native scrollbars (keep scrolling) */
 .scrollbar-none { -ms-overflow-style: none; scrollbar-width: none; }
 .scrollbar-none::-webkit-scrollbar { display: none; }
+
+/* Reusable "pop" effect
+   Usage:
+     - Add class "pop" to an element to enable the effect on hover/active.
+     - Control intensity via CSS variables: --pop-scale (default 1.08), --pop-rotate (default 0deg)
+     - Force the effect by adding the .pop-active class.
+     - Example: <span class="pop" style="--pop-scale:1.12; --pop-rotate:2deg">...</span>
+*/
+.pop {
+  display: inline-block;
+  transform-origin: center;
+  transition: transform 200ms cubic-bezier(.2,.8,.2,1), box-shadow 200ms ease;
+  will-change: transform;
+}
+.pop:hover,
+.pop:active,
+.pop.pop-active {
+  transform: scale(var(--pop-scale, 1.08)) rotate(var(--pop-rotate, 0deg));
+}
+
+/* Optional utility variants */
+.pop-strong:hover,
+.pop-strong.pop-active { transform: scale(var(--pop-scale, 1.12)) rotate(var(--pop-rotate, 0deg)); }
+.pop-tilt { --pop-rotate: 2deg; }
+.pop-no-rotate { --pop-rotate: 0deg; }

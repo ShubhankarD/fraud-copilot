@@ -5,6 +5,7 @@ import PrioritySelect from "@/components/PrioritySelect";
 import StatusSelect from "@/components/StatusSelect";
 // icon glyphs are rendered with MaterialIcon below
 import MaterialIcon, { ICON_KEYS, IconProvider } from '@/components/MaterialIcon';
+import Pop from '@/components/Pop';
 import IconBadge from '@/components/IconBadge';
 import { api } from "@/lib/api";
 import { useRouter } from "next/navigation";
@@ -381,16 +382,18 @@ export default function DashboardPage() {
                   onClick={() => applyCardFilter("assigned")}
                   className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600"
                 >
-                  <IconBadge
-                    gradient="from-blue-100 to-blue-50"
-                    ring="ring-blue-200"
-                    fg="text-blue-700"
-                    size="h-10 w-10"
-                  >
-                    <MaterialIcon
-                      name={ICON_KEYS.ASSIGNMENT}
-                    />
-                  </IconBadge>
+                  <Pop className="inline-block">
+                    <IconBadge
+                      gradient="from-blue-100 to-blue-50"
+                      ring="ring-blue-200"
+                      fg="text-blue-700"
+                      size="h-10 w-10"
+                    >
+                      <MaterialIcon
+                        name={ICON_KEYS.ASSIGNMENT}
+                      />
+                    </IconBadge>
+                  </Pop>
                   <div className="flex-1 text-center">
                     <div className="kpi-label">Alerts Assigned</div>
                     <div className="kpi-number mt-1">{totalAssigned}</div>
