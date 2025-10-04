@@ -19,6 +19,14 @@ export const DEFAULT_ICON_NAME_MAP = {
   check: "check_circle",
   warning: "warning",
   assignment: "assignment",
+  score: "star_half",
+  dispute: "gavel",
+  product: "account_balance",
+  amount: "money_range",
+  next_best_action: "stars_2",
+  summarize: "summarize",
+  explain_score: "feature_search",
+  draft_sar: "edit_note",
 } as const;
 
 // Keys derived from the map (no drift)
