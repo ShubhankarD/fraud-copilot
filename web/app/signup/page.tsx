@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { register } from "@/lib/auth";
 import { me as apiMe, logout as apiLogout } from "@/lib/auth";
+import KpiCards from '@/components/KpiCards';
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -133,39 +134,7 @@ export default function SignUpPage() {
           <div className="max-w-7xl mx-auto">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 items-start">
               <div className="sm:col-span-2 flex flex-col gap-6">
-                <div data-section="kpi-cards" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                  <div className="p-4 rounded-2xl bg-white shadow-sm transform text-left flex items-center gap-3 dark:bg-gray-800/80 border border-transparent">
-                    <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center text-blue-700">📥</div>
-                    <div>
-                      <div className="kpi-label">Alerts Assigned</div>
-                      <div className="kpi-number mt-1">0</div>
-                    </div>
-                  </div>
-
-                  <div className="p-4 rounded-2xl bg-white shadow-sm transform text-left flex items-center gap-3 dark:bg-gray-800/80 border border-transparent">
-                    <div className="w-10 h-10 rounded-lg bg-rose-100 flex items-center justify-center text-rose-700">🔥</div>
-                    <div>
-                      <div className="kpi-label text-rose-700">High Priority</div>
-                      <div className="kpi-number mt-1 text-rose-700">0</div>
-                    </div>
-                  </div>
-
-                  <div className="p-4 rounded-2xl bg-white shadow-sm transform text-left flex items-center gap-3 dark:bg-gray-800/80 border border-transparent">
-                    <div className="w-10 h-10 rounded-lg bg-amber-200 flex items-center justify-center text-amber-800">⏳</div>
-                    <div>
-                      <div className="kpi-label">Pending Actions</div>
-                      <div className="kpi-number mt-1 text-amber-800">0</div>
-                    </div>
-                  </div>
-
-                  <div className="p-4 rounded-2xl bg-white shadow-sm transform text-left flex items-center gap-3 dark:bg-gray-800/80 border border-transparent">
-                    <div className="w-10 h-10 rounded-lg bg-emerald-100 flex items-center justify-center text-emerald-800">✅</div>
-                    <div>
-                      <div className="kpi-label">Closed This Week</div>
-                      <div className="kpi-number mt-1 text-emerald-800">0</div>
-                    </div>
-                  </div>
-                </div>
+                <KpiCards />
 
                 <div data-section="alerts-card" className="rounded-2xl bg-[#e2e7f5] dark:bg-gray-900/70 p-6 shadow-sm border border-[#d5dbe9] dark:border-gray-800 w-full max-w-4xl mx-auto space-y-4">
                   <div data-section="filters" className="flex flex-col sm:flex-row items-start sm:items-center gap-3 mb-2">

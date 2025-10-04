@@ -7,6 +7,7 @@ import StatusSelect from "@/components/StatusSelect";
 import MaterialIcon, { ICON_KEYS, IconProvider } from '@/components/MaterialIcon';
 import Pop from '@/components/Pop';
 import IconBadge from '@/components/IconBadge';
+import KpiCards, { KpiCardKey } from '@/components/KpiCards';
 import { api } from "@/lib/api";
 import { useRouter } from "next/navigation";
 import { me as apiMe, logout as apiLogout } from "@/lib/auth";
@@ -373,90 +374,11 @@ export default function DashboardPage() {
         <div className="max-w-7xl mx-auto">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 items-start">
             <div className="sm:col-span-2 flex flex-col gap-6">
-              {/* KPIs as direct children of the left column */}
-              <div
-                data-section="kpi-cards"
-                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
-              >
-                <button
-                  onClick={() => applyCardFilter("assigned")}
-                  className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600"
-                >
-                  <Pop className="inline-block">
-                    <IconBadge
-                      gradient="from-blue-100 to-blue-50"
-                      ring="ring-blue-200"
-                      fg="text-blue-700"
-                      size="h-10 w-10"
-                    >
-                      <MaterialIcon
-                        name={ICON_KEYS.ASSIGNMENT}
-                      />
-                    </IconBadge>
-                  </Pop>
-                  <div className="flex-1 text-center">
-                    <div className="kpi-label">Alerts Assigned</div>
-                    <div className="kpi-number mt-1">{totalAssigned}</div>
-                  </div>
-                </button>
-
-                <button
-                  onClick={() => applyCardFilter("high")}
-                  className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600"
-                >
-                  <IconBadge
-                    gradient={"from-rose-100 to-rose-50"}
-                    ring={"ring-rose-200"}
-                    fg={"text-rose-700"}
-                    size={"h-10 w-10"}
-                  >
-                    <MaterialIcon name={ICON_KEYS.FIRE} aria-hidden />
-                  </IconBadge>
-                  <div className="flex-1 text-center">
-                    <div className="kpi-label text-rose-700">High Priority</div>
-                    <div className="kpi-number mt-1 text-rose-700">
-                      {highPriority}
-                    </div>
-                  </div>
-                </button>
-
-                <button
-                  onClick={() => applyCardFilter("pending")}
-                  className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600"
-                >
-                  <IconBadge
-                    gradient={"from-amber-100 to-amber-50"}
-                    ring={"ring-amber-200"}
-                    fg={"text-amber-800"}
-                    size={"h-10 w-10"}
-                  >
-                    <MaterialIcon name={ICON_KEYS.PENDING_ACTIONS} />
-                  </IconBadge>
-                  <div className="flex-1 text-center">
-                    <div className="kpi-label">Pending Actions</div>
-                    <div className="kpi-number mt-1 text-amber-800">
-                      {pendingActions}
-                    </div>
-                  </div>
-                </button>
-
-                <button className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600">
-                  <IconBadge
-                    gradient={"from-emerald-100 to-emerald-50"}
-                    ring={"ring-emerald-200"}
-                    fg={"text-emerald-800"}
-                    size={"h-10 w-10"}
-                  >
-                    <MaterialIcon name={ICON_KEYS.CHECK} aria-hidden />
-                  </IconBadge>
-                  <div className="flex-1 text-center">
-                    <div className="kpi-label">Closed This Week</div>
-                    <div className="kpi-number mt-1 text-emerald-800">
-                      {closedThisWeek}
-                    </div>
-                  </div>
-                </button>
-              </div>
+              {/* KPIs as reusable component */}
+              <KpiCards
+                values={{ assigned: totalAssigned, high: highPriority, pending: pendingActions, closed: closedThisWeek }}
+                onApplyFilter={(card: KpiCardKey) => applyCardFilter(card)}
+              />
 
               <div
                 data-section="alerts-card"

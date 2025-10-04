@@ -8,6 +8,7 @@ import HeaderBar from '../../components/HeaderBar';
 import PageLayout from '../../components/PageLayout';
 import { CaseRow, Provider, Task, Message } from '../../lib/types';
 import QuickActions from '@/components/QuickActions';
+import { KpiMetrics, MetricConfig, MetricTone } from '@/components/KpiCards';
 import { useRequireAuth } from '@/lib/useRequireAuth';
 import { logout as apiLogout, me as apiMe } from '@/lib/auth';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -37,12 +38,7 @@ function AppShell() {
     return 'unknown';
   };
 
-  const totalAssigned = cases.length;
-  const highPriority = cases.filter((c) => (c.priority || '').toString().toLowerCase() === 'high').length;
-  // Pending actions: use fraud_score threshold as a proxy for items needing review
-  const pendingActions = cases.filter((c) => (c.fraud_score || 0) >= 75).length;
-  // Closed this week: use prior_disputes>0 as a lightweight proxy (adjust as needed)
-  const closedThisWeek = cases.filter((c) => (c.prior_disputes || 0) > 0).length;
+  // note: site-level KPI summary cards removed from this page; per-case metrics remain
 
   // Model/provider config (kept but simplified UI controls)
   const [provider, setProvider] = useState<Provider>('ollama');
@@ -216,6 +212,57 @@ function AppShell() {
     return { tone: 'low' as const, subtitle: 'Low Risk' };
   }, [selected?.fraud_score, fraudPercentiles]);
 
+  // Per-selected-case metric configs for the app page
+  const selectedAmount = useMemo(() => {
+    if (selected && typeof selected.amount_usd === 'number') {
+      try {
+        return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(selected.amount_usd);
+      } catch (e) {
+        return `$${selected.amount_usd}`;
+      }
+    }
+    return '—';
+  }, [selected?.amount_usd]);
+
+  const caseMetrics = useMemo<MetricConfig[]>(() => {
+    return [
+      {
+        key: 'fraud_score',
+        label: 'Score',
+        value: (selected && typeof selected.fraud_score === 'number') ? Math.round(selected.fraud_score) : '—',
+        icon: <MaterialIcon name={ICON_KEYS.SCORE} variant="rounded" className="text-2xl" aria-hidden />,
+        // subtitle: fraudToneInfo.subtitle,
+        tone: fraudToneInfo.tone,
+        title: 'Fraud score for selected alert',
+      },
+      {
+        key: 'prior_disputes',
+        label: 'Disputes',
+        value: selected?.prior_disputes ?? 0,
+        icon: <MaterialIcon name={ICON_KEYS.DISPUTE} variant="rounded" className="text-2xl" aria-hidden />,
+        // subtitle: (selected?.prior_disputes ?? 0) > 0 ? `${selected?.prior_disputes} prior` : undefined,
+        tone: (selected?.prior_disputes ?? 0) > 0 ? 'high' : 'low',
+        title: 'Prior disputes count',
+      },
+      {
+        key: 'product',
+        label: 'Product',
+        value: selected?.product ?? '—',
+        icon: <MaterialIcon name={ICON_KEYS.PRODUCT} variant="rounded" className="text-2xl" aria-hidden />,
+        tone: 'neutral',
+        title: 'Product',
+      },
+      {
+        key: 'amount',
+        label: 'Amount',
+        value: selectedAmount,
+        icon: <MaterialIcon name={ICON_KEYS.AMOUNT} variant="rounded" className="text-2xl" aria-hidden />,
+        tone: (selected && typeof selected.amount_usd === 'number' && selected.amount_usd > 1000) ? 'high' : 'neutral',
+        title: 'Transaction amount',
+      },
+    ];
+  }, [selected, selectedAmount, fraudToneInfo]);
+
   return (
     <PageLayout
       header={
@@ -238,47 +285,8 @@ function AppShell() {
         <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] gap-8 h-full min-h-0">
           {/* Left column */}
           <div className="flex flex-col min-h-0">
-            {/* KPI Row: case-specific metrics */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6 flex-shrink-0">
-              {/* Fraud Score */}
-              <CaseMetricCard
-                label="Fraud Score"
-                icon={<MaterialIcon name={ICON_KEYS.SCORE} variant="rounded" aria-hidden />}
-                value={selected?.fraud_score != null ? String(selected.fraud_score) : '—'}
-                tone={fraudToneInfo.tone as MetricTone}
-                subtitle={fraudToneInfo.subtitle}
-              />
-              {/* Prior Disputes */}
-              <CaseMetricCard
-                label="Prior Disputes"
-                icon={<MaterialIcon name={ICON_KEYS.DISPUTE} variant="rounded" aria-hidden />}
-                value={selected?.prior_disputes != null ? String(selected?.prior_disputes) : '—'}
-                subtitle={selected?.tenure_days != null ? `Tenure: ${selected.tenure_days}d` : undefined}
-                tone={(() => {
-                  const pd = selected?.prior_disputes;
-                  if (pd == null) return 'neutral';
-                  if (pd >= 5) return 'high';
-                  if (pd >= 2) return 'medium';
-                  return 'low';
-                })()}
-                title={selected?.prior_disputes != null ? `${selected.prior_disputes} prior disputes` : ''}
-              />
-              {/* Customer Sector */}
-              <CaseMetricCard
-                label="Product"
-                icon={<MaterialIcon name={ICON_KEYS.PRODUCT} variant="rounded" aria-hidden />}
-                value={selected?.product || '—'}
-                subtitle={selected?.channel ? `Channel: ${selected.channel}` : undefined}
-              />
-              {/* Dollar Amount */}
-              <CaseMetricCard
-                label="Amount (USD)"
-                icon={<MaterialIcon name={ICON_KEYS.AMOUNT} variant="rounded" aria-hidden />}
-                value={selected?.amount_usd != null ? selected.amount_usd.toLocaleString(undefined, { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }) : '—'}
-                subtitle={selected?.txn_country ? selected.txn_country : undefined}
-                tone={selected?.amount_usd != null ? (selected.amount_usd >= 10000 ? 'high' : selected.amount_usd >= 2500 ? 'medium' : 'low') : 'neutral'}
-              />
-            </div>
+            {/* Per-selected-case metric row (uses centralized KpiMetrics) */}
+            <KpiMetrics metrics={caseMetrics} />
 
             {/* Chat Window (wrapper removed) */}
             <ChatWindow
@@ -340,75 +348,4 @@ function AppShell() {
   );
 }
 
-// Lightweight metric card component (local to this page)
-type MetricTone = 'high' | 'medium' | 'low' | 'neutral';
-function CaseMetricCard({
-  label,
-  value,
-  icon,
-  subtitle,
-  tone = 'neutral',
-  title,
-}: {
-  label: string;
-  value: string;
-  icon: React.ReactNode; // allow emoji strings or JSX icons
-  subtitle?: string;
-  tone?: MetricTone;
-  title?: string;
-}) {
-  // Styled similar to QuickActions icons: gradient + ring + foreground color per tone
-  const toneMeta: Record<MetricTone, { gradient: string; fg: string; ring: string }> = {
-    high: {
-      gradient: 'from-rose-500/25 via-red-500/15 to-amber-500/25 dark:from-rose-400/25 dark:via-red-400/15 dark:to-amber-400/20',
-      fg: 'text-rose-600 dark:text-rose-300',
-      ring: 'ring-rose-500/40',
-    },
-    medium: {
-      gradient: 'from-amber-500/25 via-orange-500/15 to-yellow-500/25 dark:from-amber-400/25 dark:via-orange-400/15 dark:to-yellow-400/20',
-      fg: 'text-amber-600 dark:text-amber-300',
-      ring: 'ring-amber-500/40',
-    },
-    low: {
-      gradient: 'from-emerald-500/25 via-teal-500/15 to-lime-500/25 dark:from-emerald-400/25 dark:via-teal-400/15 dark:to-lime-400/20',
-      fg: 'text-emerald-600 dark:text-emerald-300',
-      ring: 'ring-emerald-500/40',
-    },
-    neutral: {
-      gradient: 'from-blue-500/25 via-indigo-500/15 to-slate-500/20 dark:from-blue-400/25 dark:via-indigo-400/15 dark:to-slate-400/20',
-      fg: 'text-blue-600 dark:text-blue-300',
-      ring: 'ring-blue-500/40',
-    },
-  };
-  // Dynamic font scaling thresholds by character length
-  const len = value ? value.length : 0;
-  let sizeClass = 'text-lg';
-  if (len > 28) sizeClass = 'text-xs';
-  else if (len > 22) sizeClass = 'text-sm';
-  else if (len > 16) sizeClass = 'text-base';
-  // Keep single line but shrink; if still overflows, allow fade with truncate
-  return (
-    <div
-      className="p-4 rounded-2xl bg-white shadow-sm flex items-center gap-4 dark:bg-gray-800/80 group relative overflow-hidden"
-      title={title || value}
-    >
-      {/* subtle radial highlight on hover similar to QuickActions */}
-      <span className="pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.6),transparent_60%)]" />
-      {(() => {
-        const meta = toneMeta[tone];
-        return (
-          <IconBadge gradient={meta.gradient} ring={meta.ring} fg={meta.fg}>
-            <span className="select-none leading-none text-2xl">{icon}</span>
-          </IconBadge>
-        );
-      })()}
-      <div className="min-w-0 flex-1">
-        <div className="text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400">{label}</div>
-        <div className={`font-semibold leading-snug ${sizeClass} truncate`}>{value}</div>
-        {subtitle && <div className="text-[11px] mt-0.5 text-gray-500 dark:text-gray-400 truncate">{subtitle}</div>}
-      </div>
-      {/* subtle outline on hover */}
-      <span className="pointer-events-none absolute inset-0 rounded-2xl ring-0 group-hover:ring-1 ring-blue-500/15 transition-all duration-300" />
-    </div>
-  );
-}
+
