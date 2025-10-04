@@ -1,7 +1,7 @@
  'use client';
 
 import React, { useEffect, useRef, useState, useMemo } from 'react';
-import { IconFlask, IconFolder, IconCart, IconDollar } from '@/components/Icons';
+import MaterialIcon, { ICON_KEYS } from '@/components/MaterialIcon';
 import IconBadge from '@/components/IconBadge';
 import ChatWindow, { ChatWindowHandle } from '../../components/ChatWindow';
 import HeaderBar from '../../components/HeaderBar';
@@ -243,7 +243,7 @@ function AppShell() {
               {/* Fraud Score */}
               <CaseMetricCard
                 label="Fraud Score"
-                icon={<IconFlask className="h-6 w-6" />}
+                icon={<MaterialIcon name={ICON_KEYS.SCORE} variant="rounded" aria-hidden />}
                 value={selected?.fraud_score != null ? String(selected.fraud_score) : '—'}
                 tone={fraudToneInfo.tone as MetricTone}
                 subtitle={fraudToneInfo.subtitle}
@@ -251,7 +251,7 @@ function AppShell() {
               {/* Prior Disputes */}
               <CaseMetricCard
                 label="Prior Disputes"
-                icon={<IconFolder className="h-6 w-6" />}
+                icon={<MaterialIcon name={ICON_KEYS.DISPUTE} variant="rounded" aria-hidden />}
                 value={selected?.prior_disputes != null ? String(selected?.prior_disputes) : '—'}
                 subtitle={selected?.tenure_days != null ? `Tenure: ${selected.tenure_days}d` : undefined}
                 tone={(() => {
@@ -266,14 +266,14 @@ function AppShell() {
               {/* Customer Sector */}
               <CaseMetricCard
                 label="Product"
-                icon={<IconCart className="h-6 w-6" />}
+                icon={<MaterialIcon name={ICON_KEYS.PRODUCT} variant="rounded" aria-hidden />}
                 value={selected?.product || '—'}
                 subtitle={selected?.channel ? `Channel: ${selected.channel}` : undefined}
               />
               {/* Dollar Amount */}
               <CaseMetricCard
                 label="Amount (USD)"
-                icon={<IconDollar className="h-6 w-6" />}
+                icon={<MaterialIcon name={ICON_KEYS.AMOUNT} variant="rounded" aria-hidden />}
                 value={selected?.amount_usd != null ? selected.amount_usd.toLocaleString(undefined, { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }) : '—'}
                 subtitle={selected?.txn_country ? selected.txn_country : undefined}
                 tone={selected?.amount_usd != null ? (selected.amount_usd >= 10000 ? 'high' : selected.amount_usd >= 2500 ? 'medium' : 'low') : 'neutral'}

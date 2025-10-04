@@ -2,7 +2,7 @@
  import React from 'react';
  import { Task } from '../lib/types';
  import { taskLabel } from '../lib/tasks';
- import { FlaticonFileText, FlaticonSearch, FlaticonScrollText, FlaticonSparkles } from '@/components/Icons';
+import MaterialIcon, { ICON_KEYS } from '@/components/MaterialIcon';
 
  type QuickActionTask = 'next_best_action' | 'summarize' | 'explain_score' | 'draft_sar';
  const ACTIONS: QuickActionTask[] = [
@@ -12,29 +12,29 @@
    'draft_sar',
  ];
 
- type ActionIconMeta = { Icon: React.ComponentType<any>; gradient: string; fg: string; ring: string };
+type ActionIconMeta = { iconName: string; gradient: string; fg: string; ring: string };
  // Restrict mapping to tasks we actually render (subset of global Task union)
  const iconMeta: Record<QuickActionTask, ActionIconMeta> = {
-   next_best_action: {
-     Icon: FlaticonSparkles, // conveys "insight / recommendation"
+  next_best_action: {
+    iconName: ICON_KEYS.NEXT_BEST_ACTION, // conveys "insight / recommendation"
      gradient: 'from-violet-500/20 via-fuchsia-500/15 to-amber-400/20 dark:from-violet-400/20 dark:via-fuchsia-400/15 dark:to-amber-300/15',
      fg: 'text-violet-600 dark:text-violet-300',
      ring: 'ring-violet-500/40',
    },
    summarize: {
-     Icon: FlaticonFileText,
+    iconName: ICON_KEYS.SUMMARIZE,
      gradient: 'from-blue-500/20 via-cyan-500/15 to-indigo-500/20 dark:from-blue-400/20 dark:via-cyan-400/15 dark:to-indigo-400/15',
      fg: 'text-blue-600 dark:text-blue-300',
      ring: 'ring-blue-500/40',
    },
    explain_score: {
-     Icon: FlaticonSearch,
+    iconName: ICON_KEYS.EXPLAIN_SCORE,
      gradient: 'from-emerald-500/20 via-teal-500/15 to-lime-400/20 dark:from-emerald-400/20 dark:via-teal-400/15 dark:to-lime-300/15',
      fg: 'text-emerald-600 dark:text-emerald-300',
      ring: 'ring-emerald-500/40',
    },
    draft_sar: {
-     Icon: FlaticonScrollText,
+    iconName: ICON_KEYS.DRAFT_SAR,
      gradient: 'from-rose-500/20 via-orange-500/15 to-pink-500/20 dark:from-rose-400/20 dark:via-orange-400/15 dark:to-pink-400/15',
      fg: 'text-rose-600 dark:text-rose-300',
      ring: 'ring-rose-500/40',
@@ -49,7 +49,7 @@
        {ACTIONS.map((task) => {
          const label = taskLabel(task as Task);
          const meta = iconMeta[task];
-         const { Icon: Ico, gradient, fg, ring } = meta;
+         const { iconName, gradient, fg, ring } = meta;
          return (
            <button
              key={task}
@@ -77,7 +77,7 @@
                    transition-all duration-300 group-hover:scale-110 group-hover:rotate-[2deg]
                  `}
                >
-                 <Ico className="h-8 w-8" strokeWidth={1.75} aria-hidden />
+                 <MaterialIcon name={iconName} variant="rounded" className="text-2xl" aria-hidden />
                </div>
                <span className="text-[13px] font-semibold tracking-tight leading-snug bg-clip-text text-transparent bg-gradient-to-r from-slate-700 to-slate-900 dark:from-slate-100 dark:to-slate-300 group-hover:from-blue-700 group-hover:to-indigo-700 dark:group-hover:from-blue-200 dark:group-hover:to-indigo-300">
                  {label}
