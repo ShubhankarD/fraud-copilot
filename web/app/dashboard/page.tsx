@@ -379,7 +379,7 @@ export default function DashboardPage() {
               >
                 <button
                   onClick={() => applyCardFilter("assigned")}
-                  className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all text-left flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600"
+                  className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600"
                 >
                   <IconBadge
                     gradient="from-blue-100 to-blue-50"
@@ -391,7 +391,7 @@ export default function DashboardPage() {
                       name={ICON_KEYS.ASSIGNMENT}
                     />
                   </IconBadge>
-                  <div>
+                  <div className="flex-1 text-center">
                     <div className="kpi-label">Alerts Assigned</div>
                     <div className="kpi-number mt-1">{totalAssigned}</div>
                   </div>
@@ -399,7 +399,7 @@ export default function DashboardPage() {
 
                 <button
                   onClick={() => applyCardFilter("high")}
-                  className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all text-left flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600"
+                  className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600"
                 >
                   <IconBadge
                     gradient={"from-rose-100 to-rose-50"}
@@ -409,7 +409,7 @@ export default function DashboardPage() {
                   >
                     <MaterialIcon name={ICON_KEYS.FIRE} aria-hidden />
                   </IconBadge>
-                  <div>
+                  <div className="flex-1 text-center">
                     <div className="kpi-label text-rose-700">High Priority</div>
                     <div className="kpi-number mt-1 text-rose-700">
                       {highPriority}
@@ -419,7 +419,7 @@ export default function DashboardPage() {
 
                 <button
                   onClick={() => applyCardFilter("pending")}
-                  className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all text-left flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600"
+                  className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600"
                 >
                   <IconBadge
                     gradient={"from-amber-100 to-amber-50"}
@@ -429,7 +429,7 @@ export default function DashboardPage() {
                   >
                     <MaterialIcon name={ICON_KEYS.PENDING_ACTIONS} />
                   </IconBadge>
-                  <div>
+                  <div className="flex-1 text-center">
                     <div className="kpi-label">Pending Actions</div>
                     <div className="kpi-number mt-1 text-amber-800">
                       {pendingActions}
@@ -437,7 +437,7 @@ export default function DashboardPage() {
                   </div>
                 </button>
 
-                <button className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all text-left flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600">
+                <button className="p-4 rounded-2xl bg-white shadow-sm hover:shadow-md transform hover:-translate-y-0.5 transition-all flex items-center gap-3 dark:bg-gray-800/80 cursor-pointer border border-transparent hover:border-slate-200 dark:border-gray-700 dark:border-opacity-40 dark:hover:border-gray-600">
                   <IconBadge
                     gradient={"from-emerald-100 to-emerald-50"}
                     ring={"ring-emerald-200"}
@@ -446,7 +446,7 @@ export default function DashboardPage() {
                   >
                     <MaterialIcon name={ICON_KEYS.CHECK} aria-hidden />
                   </IconBadge>
-                  <div>
+                  <div className="flex-1 text-center">
                     <div className="kpi-label">Closed This Week</div>
                     <div className="kpi-number mt-1 text-emerald-800">
                       {closedThisWeek}
