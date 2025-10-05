@@ -143,17 +143,23 @@ export function KpiMetrics({ metrics, className = '' }: MetricsProps) {
         else if (len > 16) sizeClass = 'text-base';
 
         return (
-          <div key={m.key} className="p-4 rounded-2xl bg-white shadow-sm flex items-center gap-4 dark:bg-gray-800/80 group relative overflow-hidden" title={m.title || String(m.value)}>
+          <div
+            key={m.key}
+            className="p-4 rounded-2xl bg-white shadow-sm transition-all flex items-center gap-3 dark:bg-gray-800/80 border border-transparent"
+            title={m.title || String(m.value)}
+          >
+            {/* keep subtle radial highlight but no hover transform or pointer cursor */}
             <span className="pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.6),transparent_60%)]" />
-            <IconBadge gradient={meta.gradient} ring={meta.ring} fg={meta.fg}>
+            <IconBadge gradient={meta.gradient} ring={meta.ring} fg={meta.fg} size="h-10 w-10">
               <span className="select-none leading-none text-2xl">{m.icon ?? <MaterialIcon name={ICON_KEYS.SCORE} variant="rounded" aria-hidden />}</span>
             </IconBadge>
-            <div className="min-w-0 flex-1">
+
+            <div className="flex-1 text-center">
               <div className="text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400">{m.label}</div>
               <div className={`font-semibold leading-snug ${sizeClass} truncate`}>{m.value}</div>
               {m.subtitle && <div className="text-[11px] mt-0.5 text-gray-500 dark:text-gray-400 truncate">{m.subtitle}</div>}
             </div>
-            <span className="pointer-events-none absolute inset-0 rounded-2xl ring-0 group-hover:ring-1 ring-blue-500/15 transition-all duration-300" />
+            <span className="pointer-events-none absolute inset-0 rounded-2xl ring-0 transition-all duration-300" />
           </div>
         );
       })}
