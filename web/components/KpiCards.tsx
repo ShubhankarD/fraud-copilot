@@ -155,9 +155,9 @@ export function KpiMetrics({ metrics, className = '' }: MetricsProps) {
             </IconBadge>
 
             <div className="flex-1 text-center">
-              <div className="text-[11px] uppercase tracking-wide text-gray-500 dark:text-gray-400">{m.label}</div>
-              <div className={`font-semibold leading-snug ${sizeClass} truncate`}>{m.value}</div>
-              {m.subtitle && <div className="text-[11px] mt-0.5 text-gray-500 dark:text-gray-400 truncate">{m.subtitle}</div>}
+              <div className="kpi-label">{m.label}</div>
+              <div className={`kpi-number mt-1 ${sizeClass} truncate font-semibold leading-snug`}>{m.value}</div>
+              {m.subtitle && <div className="kpi-label mt-0.5 truncate">{m.subtitle}</div>}
             </div>
             <span className="pointer-events-none absolute inset-0 rounded-2xl ring-0 transition-all duration-300" />
           </div>
