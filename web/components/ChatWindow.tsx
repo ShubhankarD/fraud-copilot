@@ -1,5 +1,5 @@
 // components/ChatWindow.tsx
-'use client';
+"use client";
 
 import React, {
   useMemo,
@@ -8,15 +8,15 @@ import React, {
   useImperativeHandle,
   useRef,
   useEffect,
-} from 'react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-import remarkBreaks from 'remark-breaks';
-import TypingDots from './TypingDots';
-import { CaseRow, Message, Provider, Task } from '../lib/types';
-import { taskLabel } from '../lib/tasks';
+} from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import remarkBreaks from "remark-breaks";
+import TypingDots from "./TypingDots";
+import { CaseRow, Message, Provider, Task } from "../lib/types";
+import { taskLabel } from "../lib/tasks";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE || 'http://localhost:8001';
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "http://localhost:8001";
 const HISTORY_WINDOW = 12; // number of prior turns to send for context
 
 export type ChatWindowHandle = {
@@ -41,10 +41,22 @@ type Props = {
 };
 
 const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
-  { selectedCase, provider, model, streaming, messages, onMessagesChange, title, onProviderChange, onModelChange, onReady, onBack }: Props,
+  {
+    selectedCase,
+    provider,
+    model,
+    streaming,
+    messages,
+    onMessagesChange,
+    title,
+    onProviderChange,
+    onModelChange,
+    onReady,
+    onBack,
+  }: Props,
   ref
 ) {
-  const [input, setInput] = useState('');
+  const [input, setInput] = useState("");
   const [thinking, setThinking] = useState(false);
   const [latencyMs, setLatency] = useState<number | undefined>(undefined);
   const [compareMode, setCompareMode] = useState(false);
@@ -59,13 +71,13 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
   const abortControllerRef = useRef<AbortController | null>(null);
 
   const PROVIDER_MODELS: Record<Provider, string[]> = {
-    ollama: ['llama3:8b', 'llama3:70b', 'mistral:7b'],
-    openai: ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-mini'],
+    ollama: ["llama3:8b", "llama3:70b", "mistral:7b"],
+    openai: ["gpt-4o-mini", "gpt-4o", "gpt-4.1-mini"],
   };
 
   const providerLabel: Record<Provider, string> = {
-    ollama: 'Ollama',
-    openai: 'OpenAI',
+    ollama: "Ollama",
+    openai: "OpenAI",
   };
 
   // Close model menu on outside click
@@ -77,8 +89,8 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
         setShowModelMenu(false);
       }
     }
-    if (showModelMenu) document.addEventListener('mousedown', onClick);
-    return () => document.removeEventListener('mousedown', onClick);
+    if (showModelMenu) document.addEventListener("mousedown", onClick);
+    return () => document.removeEventListener("mousedown", onClick);
   }, [showModelMenu]);
 
   // Observe composer size to set exact bottom padding for scroll list
@@ -89,37 +101,47 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
       try {
         const h = el.offsetHeight || 0;
         setComposerPad(h + 8); // +8px breathing room
-      } catch {/* ignore */}
+      } catch {
+        /* ignore */
+      }
     };
     update();
-    window.addEventListener('resize', update);
+    window.addEventListener("resize", update);
     let ro: ResizeObserver | undefined;
     try {
       ro = new ResizeObserver(() => update());
       ro.observe(el);
-    } catch {/* ignore */}
+    } catch {
+      /* ignore */
+    }
     return () => {
-      window.removeEventListener('resize', update);
-      if (ro) try { ro.disconnect(); } catch {}
+      window.removeEventListener("resize", update);
+      if (ro)
+        try {
+          ro.disconnect();
+        } catch {}
     };
   }, [showModelMenu, input, thinking]);
 
   // Normalize: always stream for all providers (streaming-only mode)
   const effectiveStreaming = true;
   const modelToUse =
-    (model || '').trim() ||
-    (provider === 'openai' ? 'gpt-4o-mini' : 'llama3:8b');
+    (model || "").trim() ||
+    (provider === "openai" ? "gpt-4o-mini" : "llama3:8b");
 
   // Removed status pill/label per design simplification request
 
   // ---- Streaming helpers ----
   function parsePayload(payload: string): { piece: string; done: boolean } {
-    if (payload === '[DONE]') return { piece: '', done: true };
+    if (payload === "[DONE]") return { piece: "", done: true };
     try {
       const obj = JSON.parse(payload);
       // Surface server-side error tokens
-      if (obj && typeof obj.error === 'string') {
-        return { piece: `⚠️ ${obj.error}: ${obj.detail || ''}`.trim(), done: false };
+      if (obj && typeof obj.error === "string") {
+        return {
+          piece: `⚠️ ${obj.error}: ${obj.detail || ""}`.trim(),
+          done: false,
+        };
       }
       // Ignore cache-only payloads (don't display raw cache JSON in the UI)
       // If cache metadata arrives alongside tokens/content, the real content
@@ -133,17 +155,18 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
         !obj.content &&
         !(obj.choices && obj.choices.length)
       ) {
-        return { piece: '', done: false };
+        return { piece: "", done: false };
       }
-      if (typeof obj.token === 'string') return { piece: obj.token, done: false };
-      if (obj.done === true) return { piece: '', done: true };
+      if (typeof obj.token === "string")
+        return { piece: obj.token, done: false };
+      if (obj.done === true) return { piece: "", done: true };
       const piece =
         obj.delta?.content ??
         obj.choices?.[0]?.delta?.content ??
         obj.choices?.[0]?.text ??
         obj.content ??
-        '';
-      return { piece: piece || '', done: false };
+        "";
+      return { piece: piece || "", done: false };
     } catch {
       return { piece: payload, done: false };
     }
@@ -153,35 +176,37 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
   async function streamFrom(url: string, init?: RequestInit) {
     const res = await fetch(url, {
       ...init,
-      headers: { ...(init?.headers || {}), Accept: 'text/event-stream' },
+      headers: { ...(init?.headers || {}), Accept: "text/event-stream" },
       signal: init?.signal,
     });
     if (!res.ok) {
-      const text = await res.text().catch(() => '');
-      throw new Error(`${res.status} ${res.statusText}${text ? ` — ${text}` : ''}`);
+      const text = await res.text().catch(() => "");
+      throw new Error(
+        `${res.status} ${res.statusText}${text ? ` — ${text}` : ""}`
+      );
     }
-    if (!res.body) throw new Error('No response body');
+    if (!res.body) throw new Error("No response body");
 
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
-    let buf = '';
+    let buf = "";
     let started = false;
 
     const streamId = crypto.randomUUID();
-    console.debug('[streamFrom] start', { url, streamId });
+    console.debug("[streamFrom] start", { url, streamId });
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
       buf += decoder.decode(value, { stream: true });
 
       const lines = buf.split(/\r?\n/);
-      buf = lines.pop() ?? '';
+      buf = lines.pop() ?? "";
 
       for (let line of lines) {
         line = line.trim();
-        if (!line || !line.startsWith('data:')) continue;
+        if (!line || !line.startsWith("data:")) continue;
 
-        const payload = line.replace(/^data:\s*/, '').trim();
+        const payload = line.replace(/^data:\s*/, "").trim();
         if (!payload) continue;
 
         const { piece, done: isDone } = parsePayload(payload);
@@ -191,7 +216,10 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
           onMessagesChange((m) => {
             const last = m[m.length - 1];
             if (last?.meta?.streaming) {
-              return [...m.slice(0, -1), { ...last, meta: { ...last.meta, streaming: false } }];
+              return [
+                ...m.slice(0, -1),
+                { ...last, meta: { ...last.meta, streaming: false } },
+              ];
             }
             return m;
           });
@@ -202,19 +230,37 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
 
         onMessagesChange((m) => {
           const last = m[m.length - 1];
-          if (started && last && last.role === 'assistant' && last.meta?.streaming) {
+          if (
+            started &&
+            last &&
+            last.role === "assistant" &&
+            last.meta?.streaming
+          ) {
             // Debug: appending to existing assistant message in stream
-            try { console.debug('[streamFrom] append', { streamId, pieceLength: piece.length }); } catch (e) {}
-            return [...m.slice(0, -1), { ...last, content: last.content + piece }];
+            try {
+              console.debug("[streamFrom] append", {
+                streamId,
+                pieceLength: piece.length,
+              });
+            } catch (e) {}
+            return [
+              ...m.slice(0, -1),
+              { ...last, content: last.content + piece },
+            ];
           }
           started = true;
           // Debug: creating new assistant message from stream
-          try { console.debug('[streamFrom] newMessage', { streamId, firstPiece: piece.slice(0, 80) }); } catch (e) {}
+          try {
+            console.debug("[streamFrom] newMessage", {
+              streamId,
+              firstPiece: piece.slice(0, 80),
+            });
+          } catch (e) {}
           return [
             ...m,
             {
               id: crypto.randomUUID(),
-              role: 'assistant',
+              role: "assistant",
               content: piece,
               meta: { streaming: true, provider },
             },
@@ -227,11 +273,14 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
     onMessagesChange((m) => {
       const last = m[m.length - 1];
       if (last?.meta?.streaming) {
-        return [...m.slice(0, -1), { ...last, meta: { ...last.meta, streaming: false } }];
+        return [
+          ...m.slice(0, -1),
+          { ...last, meta: { ...last.meta, streaming: false } },
+        ];
       }
       return m;
     });
-    console.debug('[streamFrom] end', { url, streamId });
+    console.debug("[streamFrom] end", { url, streamId });
   }
 
   const stopGeneration = () => {
@@ -247,7 +296,10 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
       const last = m[m.length - 1];
       if (last?.meta?.streaming) {
         // keep content but mark streaming false
-        return [...m.slice(0, -1), { ...last, meta: { ...last.meta, streaming: false } }];
+        return [
+          ...m.slice(0, -1),
+          { ...last, meta: { ...last.meta, streaming: false } },
+        ];
       }
       return m;
     });
@@ -281,11 +333,11 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
         setShowThumb(false);
       }
     };
-    el.addEventListener('scroll', onScroll, { passive: true });
+    el.addEventListener("scroll", onScroll, { passive: true });
     // run once to initialize state
     onScroll();
     return () => {
-      el.removeEventListener('scroll', onScroll);
+      el.removeEventListener("scroll", onScroll);
       if (hideThumbTimerRef.current) clearTimeout(hideThumbTimerRef.current);
     };
   }, []);
@@ -296,7 +348,8 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
     if (!stickToBottomRef.current) return;
 
     const now = performance.now();
-    const isStreaming = thinking || (messages.at(-1) as any)?.meta?.streaming === true;
+    const isStreaming =
+      thinking || (messages.at(-1) as any)?.meta?.streaming === true;
 
     // During streaming keep immediate to avoid lag; after completion smooth scroll to final position
     const throttleMs = isStreaming ? 100 : 0;
@@ -309,55 +362,59 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
     } else {
       // smooth finalize scroll for mobile-like feel
       try {
-        el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+        el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
       } catch {
         el.scrollTop = el.scrollHeight;
       }
     }
   }, [messages, thinking]);
 
-
   const send = async (taskOrText?: Task | string) => {
     try {
       if (!selectedCase) {
-        alert('Pick an alert first');
+        alert("Pick an alert first");
         return;
       }
 
       // Recognize task keys (so quick actions aren't echoed)
       const TASK_KEYS = [
-        'summarize',
-        'next_best_action',
-        'explain_score',
-        'draft_sar',
-        'compliance_checklist',
-        'free_chat',
+        "summarize",
+        "next_best_action",
+        "explain_score",
+        "draft_sar",
+        "compliance_checklist",
+        "free_chat",
       ] as const;
-      type TaskKey = typeof TASK_KEYS[number];
+      type TaskKey = (typeof TASK_KEYS)[number];
       const isTaskKey = (v: unknown): v is TaskKey =>
-        typeof v === 'string' && (TASK_KEYS as readonly string[]).includes(v as string);
+        typeof v === "string" &&
+        (TASK_KEYS as readonly string[]).includes(v as string);
 
       let task: Task | undefined;
-      let userText = '';
+      let userText = "";
 
-      if (typeof taskOrText === 'string') {
+      if (typeof taskOrText === "string") {
         if (isTaskKey(taskOrText)) {
-          task = taskOrText as Task;        // treat as task (no echo)
+          task = taskOrText as Task; // treat as task (no echo)
         } else {
-          userText = taskOrText;            // free text
+          userText = taskOrText; // free text
         }
       } else if (taskOrText) {
         task = taskOrText as Task;
       }
 
       // If typed text (no explicit task), route to free_chat
-  const effectiveTask: Task = (task || 'free_chat') as Task;
+      const effectiveTask: Task = (task || "free_chat") as Task;
 
       const content = userText || (task ? `▶ ${taskLabel(task)}` : input);
       if (!content.trim()) return;
 
       // Build history INCLUDING the user message we're about to add
-      const userMsg: Message = { id: crypto.randomUUID(), role: 'user', content };
+      const userMsg: Message = {
+        id: crypto.randomUUID(),
+        role: "user",
+        content,
+      };
       const convo = [...messages, userMsg];
       const historyForApi = convo.slice(-HISTORY_WINDOW).map((m) => ({
         role: m.role,
@@ -366,13 +423,17 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
 
       // Compute a simple greeted flag: true if any assistant turn in the window
       // contains a greeting like "hi", "hello", "hey", etc.
-      const greeted = historyForApi.some((h) =>
-        h.role === 'assistant' && /\b(hi|hello|hey|greetings|good\s+(morning|afternoon|evening))\b/i.test(h.content)
+      const greeted = historyForApi.some(
+        (h) =>
+          h.role === "assistant" &&
+          /\b(hi|hello|hey|greetings|good\s+(morning|afternoon|evening))\b/i.test(
+            h.content
+          )
       );
 
       // Push user message to UI
       onMessagesChange((m) => [...m, userMsg]);
-      setInput('');
+      setInput("");
 
       const start = performance.now();
       setThinking(true);
@@ -387,8 +448,8 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
 
       // Streaming-only path
       await streamFrom(`${API_BASE}/stream`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           provider,
           model: modelToUse,
@@ -406,20 +467,31 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
       setLatency(Math.round(performance.now() - start));
     } catch (e: any) {
       // Handle aborts gracefully (user-initiated stop)
-      if (e && ((e as any).name === 'AbortError' || (e as any).message === 'The user aborted a request.')) {
+      if (
+        e &&
+        ((e as any).name === "AbortError" ||
+          (e as any).message === "The user aborted a request.")
+      ) {
         // Do NOT append a special assistant message; instead mark any
         // existing streaming assistant message as finished and keep its content.
         onMessagesChange((m) => {
           const last = m[m.length - 1];
           if (last?.meta?.streaming) {
-            return [...m.slice(0, -1), { ...last, meta: { ...last.meta, streaming: false } }];
+            return [
+              ...m.slice(0, -1),
+              { ...last, meta: { ...last.meta, streaming: false } },
+            ];
           }
           return m;
         });
       } else {
         onMessagesChange((m) => [
           ...m,
-          { id: crypto.randomUUID(), role: 'assistant', content: `⚠️ ${e?.message || String(e)}` },
+          {
+            id: crypto.randomUUID(),
+            role: "assistant",
+            content: `⚠️ ${e?.message || String(e)}`,
+          },
         ]);
       }
     } finally {
@@ -444,20 +516,22 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
   // Notify parent that ChatWindow is ready after initial mount and a short settle
   useEffect(() => {
     try {
-      const t = setTimeout(() => { onReady?.(); }, 250);
+      const t = setTimeout(() => {
+        onReady?.();
+      }, 250);
       return () => clearTimeout(t);
     } catch (e) {
       // ignore
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
-  <div className="flex flex-col flex-1 h-full min-h-0 px-4 md:px-6 pt-4 md:pt-6 bg-white dark:bg-gray-900 rounded-2xl border border-[#d5dbe9] dark:border-gray-800 overflow-hidden">
+    <div className="flex flex-col flex-1 h-full min-h-0 min-w-0 px-4 md:px-6 pt-4 md:pt-6 bg-white dark:bg-gray-900 rounded-2xl border border-[#d5dbe9] dark:border-gray-800 overflow-visible">
       {/* Internal Header (moved from page) */}
       <div
         className="relative flex items-center justify-center mb-3 mt-0 border border-gray-200 dark:border-gray-700 rounded-lg p-2"
-        style={{ background: '#e9e9e980' }}
+        style={{ background: "#e9e9e980" }}
       >
         {onBack && (
           <button
@@ -466,83 +540,104 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
             aria-label="Back to dashboard"
             className="absolute left-3 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 text-sm text-gray-600 dark:text-gray-300 hover:text-gray-900 focus:outline-none"
           >
-            <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <svg
+              className="w-5 h-5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden
+            >
               <polyline points="15 18 9 12 15 6" />
             </svg>
             <span className="opacity-70 text-[11px] leading-4">Dashboard</span>
           </button>
         )}
         <h3 className="text-sm font-semibold text-gray-800 dark:text-gray-100 truncate px-2">
-          {title ? `Copilot Chat - ${title}` : 'Copilot Chat'}
+          {title ? `Copilot Chat - ${title}` : "Copilot Chat"}
         </h3>
       </div>
       {/* Messages */}
-      <div className="relative flex-1 min-h-0">
+      <div className="relative flex-1 min-h-0 min-w-0">
         <div
           ref={listRef}
           className="absolute inset-0 overflow-auto flex flex-col gap-3 p-0 pt-0 bg-transparent scrollbar-none"
           style={{
-            scrollbarWidth: 'none' as any,
+            scrollbarWidth: "none" as any,
             paddingBottom: composerPad,
-            WebkitOverflowScrolling: 'touch',
+            WebkitOverflowScrolling: "touch",
           }}
         >
           {/* Messages */}
           {messages.map((m) => (
-              <div
-                key={m.id}
-                className={
-                  m.role === 'user'
-                    ? 'self-end text-gray-900 dark:text-gray-100 rounded-3xl px-5 py-3 max-w-[85%] whitespace-pre-wrap'
-                    : 'self-stretch w-full bg-transparent text-gray-900 dark:text-gray-100 px-1 sm:px-2 py-3'
-                }
-                style={m.role === 'user' ? { background: '#e9e9e980' } : undefined}
-          >
-            {m.role === 'assistant' ? (
-              <div className="prose prose-sm leading-relaxed max-w-none
+            <div
+              key={m.id}
+              className={
+                m.role === "user"
+                  ? "self-end text-gray-900 dark:text-gray-100 rounded-3xl px-5 py-3 max-w-[85%] whitespace-pre-wrap"
+                  : "self-stretch w-full bg-transparent text-gray-900 dark:text-gray-100 px-1 sm:px-2 py-3"
+              }
+              style={
+                m.role === "user" ? { background: "#e9e9e980" } : undefined
+              }
+            >
+              {m.role === "assistant" ? (
+                <div
+                  className="prose prose-sm leading-relaxed max-w-none
                prose-headings:mt-3 prose-p:my-2 prose-ul:my-2 prose-ol:my-2 prose-li:my-1
                prose-strong:font-semibold
                prose-pre:whitespace-pre-wrap prose-pre:break-words
-               prose-code:px-1 prose-code:py-0.5 prose-code:bg-gray-100 prose-code:rounded ">
-                <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks]}>
-                  {m.content}
-                </ReactMarkdown>
-              </div>
-            ) : (
-              <span>{m.content}</span>
-            )}
-          </div>
-        ))}
-          {/* Show TypingDots only before streaming starts */}
-          {thinking && !(messages.length > 0 && (messages[messages.length - 1] as any)?.meta?.streaming) && (
-            <div className="self-stretch w-full bg-transparent text-gray-900 dark:text-gray-100 px-1 sm:px-2 py-3">
-              <TypingDots />
+               prose-code:px-1 prose-code:py-0.5 prose-code:bg-gray-100 prose-code:rounded "
+                >
+                  <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks]}>
+                    {m.content}
+                  </ReactMarkdown>
+                </div>
+              ) : (
+                <span>{m.content}</span>
+              )}
             </div>
-          )}
+          ))}
+          {/* Show TypingDots only before streaming starts */}
+          {thinking &&
+            !(
+              messages.length > 0 &&
+              (messages[messages.length - 1] as any)?.meta?.streaming
+            ) && (
+              <div className="self-stretch w-full bg-transparent text-gray-900 dark:text-gray-100 px-1 sm:px-2 py-3">
+                <TypingDots />
+              </div>
+            )}
         </div>
         {/* Top fade overlay (fixed) */}
         <div
           aria-hidden
-          className={`pointer-events-none absolute top-0 left-0 right-0 h-8 z-10 transition-opacity duration-200 ${showTopFade ? 'opacity-100' : 'opacity-0'}`}
+          className={`pointer-events-none absolute top-0 left-0 right-0 h-8 z-10 transition-opacity duration-200 ${showTopFade ? "opacity-100" : "opacity-0"}`}
         >
           <div className="h-full bg-gradient-to-b from-white/60 to-transparent dark:from-gray-900/50" />
         </div>
         {/* Proportional scrollbar thumb overlay (fixed) */}
-        <div aria-hidden className="pointer-events-none absolute top-0 bottom-0 right-1 sm:right-2 w-2 flex select-none z-10">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute top-0 bottom-0 right-1 sm:right-2 w-2 flex select-none z-10"
+        >
           <div className="relative w-full h-full">
             <div
-              className={`absolute left-0 right-0 rounded-full bg-gray-400/30 dark:bg-gray-500/30 backdrop-blur-sm transition-opacity duration-300 will-change-transform ${showThumb ? 'opacity-100' : 'opacity-0'}`}
-              style={{ transform: `translateY(${thumbTop}px)`, height: FIXED_THUMB_HEIGHT }}
+              className={`absolute left-0 right-0 rounded-full bg-gray-400/30 dark:bg-gray-500/30 backdrop-blur-sm transition-opacity duration-300 will-change-transform ${showThumb ? "opacity-100" : "opacity-0"}`}
+              style={{
+                transform: `translateY(${thumbTop}px)`,
+                height: FIXED_THUMB_HEIGHT,
+              }}
             />
           </div>
         </div>
       </div>
 
-    {/* Composer with inline model selector (ChatGPT-style) */}
-  <div className="mt-0 relative sticky bottom-6 z-30" ref={menuRef}>
-        <div
-          className="flex items-stretch gap-2 p-1.5 rounded-full bg-white/90 dark:bg-gray-800/90 backdrop-blur supports-[backdrop-filter]:bg-white/60 dark:supports-[backdrop-filter]:bg-gray-800/60 border border-gray-200 dark:border-gray-700"
-        >
+      {/* Composer with inline model selector (ChatGPT-style) */}
+      <div className="mt-0 relative sticky bottom-6 z-40" ref={menuRef}>
+        <div className="flex items-stretch gap-2 p-1.5 rounded-full bg-white/90 dark:bg-gray-800/90 backdrop-blur supports-[backdrop-filter]:bg-white/60 dark:supports-[backdrop-filter]:bg-gray-800/60 border border-gray-200 dark:border-gray-700">
           {/* Provider/Model trigger */}
           <button
             type="button"
@@ -552,16 +647,36 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
             aria-expanded={showModelMenu}
           >
             <span className="hidden sm:inline">{providerLabel[provider]}</span>
-            <span className="font-semibold truncate max-w-[5.5rem] sm:max-w-[7rem]">{modelToUse}</span>
-            <svg className="w-3.5 h-3.5 opacity-70" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M6 8l4 4 4-4" strokeLinecap="round" strokeLinejoin="round"/></svg>
+            <span className="font-semibold truncate max-w-[5.5rem] sm:max-w-[7rem]">
+              {modelToUse}
+            </span>
+            <svg
+              className="w-3.5 h-3.5 opacity-70"
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+            >
+              <path
+                d="M6 8l4 4 4-4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
           </button>
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') send(input); }}
-            placeholder={selectedCase ? `Message about ${selectedCase.alert_id || selectedCase.case_id}…` : 'Pick an alert to start…'}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") send(input);
+            }}
+            placeholder={
+              selectedCase
+                ? `Message about ${selectedCase.alert_id || selectedCase.case_id}…`
+                : "Pick an alert to start…"
+            }
             disabled={!selectedCase}
-            className="flex-1 bg-transparent focus:outline-none text-white placeholder-gray-300 dark:placeholder-gray-400 text-sm font-normal leading-6 px-1 disabled:opacity-60"
+            className="flex-1 bg-transparent focus:outline-none text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-400 text-sm font-normal leading-6 px-1 disabled:opacity-60"
           />
           <div className="flex items-center pr-1">
             {thinking ? (
@@ -571,8 +686,21 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
                 title="Stop"
                 className="h-9 w-9 inline-flex items-center justify-center rounded-full bg-red-500 text-white shadow-sm hover:brightness-95 active:scale-95 transition"
               >
-                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                  <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" />
+                <svg
+                  className="w-4 h-4"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                  aria-hidden="true"
+                >
+                  <rect
+                    x="6"
+                    y="6"
+                    width="12"
+                    height="12"
+                    rx="2"
+                    fill="currentColor"
+                  />
                 </svg>
               </button>
             ) : (
@@ -583,8 +711,17 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
                 title="Send message"
                 className="h-9 w-9 inline-flex items-center justify-center rounded-full bg-gradient-to-r from-blue-600 via-indigo-500 to-purple-500 text-white px-2 text-sm font-semibold shadow-sm hover:shadow-md hover:brightness-110 active:scale-95 transition disabled:opacity-60"
               >
-                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                  <path d="M2 21L23 12L2 3V10L17 12L2 14V21Z" fill="currentColor" />
+                <svg
+                  className="w-4 h-4"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M2 21L23 12L2 3V10L17 12L2 14V21Z"
+                    fill="currentColor"
+                  />
                 </svg>
                 <span className="sr-only">Send</span>
               </button>
@@ -593,19 +730,26 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
         </div>
 
         {showModelMenu && (
-          <div className="absolute left-0 bottom-full mb-2 w-[min(480px,100%)] z-20 rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-xl p-3 animate-in fade-in slide-in-from-bottom-1">
+          <div className="absolute left-0 bottom-full mb-2 w-[min(480px,100%)] z-50 rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-xl p-3 animate-in fade-in slide-in-from-bottom-1">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Providers */}
               <div>
-                <div className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-2">Provider</div>
+                <div className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-2">
+                  Provider
+                </div>
                 <ul className="space-y-1">
-                  {(['ollama','openai'] as Provider[]).map(p => (
+                  {(["ollama", "openai"] as Provider[]).map((p) => (
                     <li key={p}>
                       <button
                         type="button"
-                        onClick={() => { onProviderChange?.(p); setShowModelMenu(true); }}
-                        className={`w-full text-left px-3 py-2 rounded-lg text-sm font-medium transition ${p===provider ? 'bg-blue-600 text-white shadow-sm' : 'hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200'}`}
-                      >{providerLabel[p]}</button>
+                        onClick={() => {
+                          onProviderChange?.(p);
+                          setShowModelMenu(true);
+                        }}
+                        className={`w-full text-left px-3 py-2 rounded-lg text-sm font-medium transition ${p === provider ? "bg-blue-600 text-white shadow-sm" : "hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200"}`}
+                      >
+                        {providerLabel[p]}
+                      </button>
                     </li>
                   ))}
                 </ul>
@@ -614,19 +758,28 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
               <div>
                 <div className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-2 flex items-center justify-between">
                   <span>Model</span>
-                  <span className="text-[10px] font-normal opacity-70">{providerLabel[provider]}</span>
+                  <span className="text-[10px] font-normal opacity-70">
+                    {providerLabel[provider]}
+                  </span>
                 </div>
                 <ul className="space-y-1 max-h-56 overflow-auto pr-1 custom-scrollbar">
                   {PROVIDER_MODELS[provider].length === 0 && (
-                    <li className="text-xs text-gray-500 dark:text-gray-400 px-2 py-1">No models list</li>
+                    <li className="text-xs text-gray-500 dark:text-gray-400 px-2 py-1">
+                      No models list
+                    </li>
                   )}
-                  {PROVIDER_MODELS[provider].map(m => (
+                  {PROVIDER_MODELS[provider].map((m) => (
                     <li key={m}>
                       <button
                         type="button"
-                        onClick={() => { onModelChange?.(m); setShowModelMenu(false); }}
-                        className={`w-full text-left px-3 py-2 rounded-lg text-sm font-medium transition ${m===model ? 'bg-blue-50 text-blue-700 dark:bg-blue-900/40 dark:text-blue-200 ring-1 ring-blue-400/40' : 'hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200'}`}
-                      >{m}</button>
+                        onClick={() => {
+                          onModelChange?.(m);
+                          setShowModelMenu(false);
+                        }}
+                        className={`w-full text-left px-3 py-2 rounded-lg text-sm font-medium transition ${m === model ? "bg-blue-50 text-blue-700 dark:bg-blue-900/40 dark:text-blue-200 ring-1 ring-blue-400/40" : "hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200"}`}
+                      >
+                        {m}
+                      </button>
                     </li>
                   ))}
                 </ul>
@@ -641,12 +794,13 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
                 type="button"
                 onClick={() => setShowModelMenu(false)}
                 className="text-xs font-medium text-gray-600 dark:text-gray-300 hover:underline"
-              >Close</button>
+              >
+                Close
+              </button>
             </div>
           </div>
         )}
       </div>
-
     </div>
   );
 });

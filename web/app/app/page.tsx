@@ -408,6 +408,7 @@ function AppShell() {
         // Centers the main column and places the sidebar to its right on md+
         main={main}
         sidebar={sidebar}
+        mainWidthClassName="w-full md:max-w-[740px] min-w-0"
       />
     </PageLayout>
   );
