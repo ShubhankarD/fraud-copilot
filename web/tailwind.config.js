@@ -25,7 +25,8 @@ export default {
       },
       spacing: {
         // 🔹 Centralized layout spacing tokens
-        "header-gap": "3rem", // space below header (≈ 48px)
+        // header-gap is now controlled via CSS variable --app-header-gap
+        // keep other layout spacing tokens here
         "section-gap": "2rem", // default vertical rhythm (≈ 32px)
         "section-gap-sm": "1.5rem", // optional small gap
         "section-gap-lg": "2.5rem", // optional large gap

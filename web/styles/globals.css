@@ -91,6 +91,16 @@ body {
   );
 }
 
+/* Utility: use the --app-header-gap design token as a single source of truth
+   for the margin between header and page content. This overrides the
+   previous Tailwind spacing token and keeps the value centralized in
+   `design-tokens.css` via --app-header-gap. */
+@layer utilities {
+  .mt-header-gap {
+    margin-top: var(--app-header-gap, 48px);
+  }
+}
+
 /* Optional: pinned layer version (never gets covered by children) */
 .page-bg--layered-h {
   min-height: 100svh;

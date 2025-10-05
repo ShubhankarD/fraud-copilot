@@ -43,7 +43,7 @@ export const KPI_CARDS: KpiCardConfig[] = [
   },
   {
     key: 'closed',
-    label: 'Closed This Week',
+    label: 'Closed',
     iconKey: ICON_KEYS.CHECK,
     gradient: 'from-emerald-100 to-emerald-50',
     ring: 'ring-emerald-200',

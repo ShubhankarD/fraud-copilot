@@ -397,7 +397,7 @@ function AppShell() {
   return (
     <PageLayout
       backgroundVariant="blue-split-h" // horizontal split (30% top / 70% bottom)
-      contentClassName="p-6 md:p-10"
+      contentClassName="p-6 md:p-10 pt-0 md:pt-0"
       header={
         <HeaderBar
           currentUser={currentUser}
