@@ -17,7 +17,7 @@ export default function SidebarBody({
   main,
   sidebar,
   gapClassName = "gap-section-gap",
-  mainWidthClassName = "w-full md:max-w-[740px] min-w-0",
+  mainWidthClassName = "w-full md:max-w-[740px]",
   sidebarWidthClassName = "w-full md:w-[360px] md:shrink-0",
 }: SidebarBodyProps) {
   return (
