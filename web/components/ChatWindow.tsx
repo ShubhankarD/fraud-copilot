@@ -572,15 +572,21 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
           style={{
             paddingBottom: "var(--chat-composer-height, 96px)",
             WebkitOverflowScrolling: "touch",
-          }}
+            // Force a stable scrollbar gutter to avoid layout shifts when
+            // scrollbars appear/disappear, and provide compositing hints to
+            // reduce repaints during frequent content appends (streaming).
+            scrollbarGutter: "stable",
+            willChange: "transform",
+            transform: "translateZ(0)",
+          } as React.CSSProperties}
         >
           {messages.map((m) => (
             <div
               key={m.id}
               className={
                 m.role === "user"
-                  ? "self-end text-gray-900 dark:text-gray-100 rounded-3xl px-5 py-3 max-w-[85%] whitespace-pre-wrap"
-                  : "self-stretch w-full bg-transparent text-gray-900 dark:text-gray-100 px-1 sm:px-2 py-3"
+                  ? "self-end text-gray-900 dark:text-gray-100 rounded-3xl px-5 py-3 max-w-[85%] whitespace-pre-wrap chat-message"
+                  : "self-stretch w-full bg-transparent text-gray-900 dark:text-gray-100 px-1 sm:px-2 py-3 chat-message"
               }
               style={
                 m.role === "user" ? { background: "#e9e9e980" } : undefined

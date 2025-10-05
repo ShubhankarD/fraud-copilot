@@ -101,6 +101,19 @@ body {
   }
 }
 
+/* Chat message rendering helper to avoid thin hairline gaps during
+   streaming updates. Applies compositing and background clipping to
+   reduce subpixel repaint artifacts. */
+@layer components {
+  .chat-message {
+    -webkit-font-smoothing: antialiased;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    background-clip: padding-box;
+    /* prevent subpixel anti-aliasing artifacts when backgrounds butt up */
+  }
+}
+
 /* Optional: pinned layer version (never gets covered by children) */
 .page-bg--layered-h {
   min-height: 100svh;
