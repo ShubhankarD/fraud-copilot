@@ -144,10 +144,7 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
           done: false,
         };
       }
-      // Ignore cache-only payloads (don't display raw cache JSON in the UI)
-      // If cache metadata arrives alongside tokens/content, the real content
-      // will be picked up below; if it's a bare cache hit object we return
-      // an empty piece so nothing is appended to the stream.
+      // If server signals a cache-only hit with no content, consume it silently
       if (
         obj &&
         obj.cache_hit &&
@@ -156,19 +153,74 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
         !obj.content &&
         !(obj.choices && obj.choices.length)
       ) {
+        try {
+          console.debug("[stream] cache_hit metadata received", obj);
+        } catch (e) {}
         return { piece: "", done: false };
       }
-      if (typeof obj.token === "string")
-        return { piece: obj.token, done: false };
+      if (typeof obj.token === "string") return { piece: obj.token, done: false };
       if (obj.done === true) return { piece: "", done: true };
       const piece =
-        obj.delta?.content ??
-        obj.choices?.[0]?.delta?.content ??
-        obj.choices?.[0]?.text ??
-        obj.content ??
-        "";
+        obj.delta?.content ?? obj.choices?.[0]?.delta?.content ?? obj.choices?.[0]?.text ?? obj.content ?? "";
       return { piece: piece || "", done: false };
     } catch {
+      // Payload couldn't be parsed as pure JSON. It's possible the server
+      // emitted a JSON metadata object followed immediately by human-facing
+      // text in the same data frame, for example:
+      //   {"cache_hit":true}Let's get started! 😊
+      // In that case we want to consume the JSON metadata and return only
+      // the trailing text. Attempt to extract a leading JSON object if the
+      // payload starts with '{'. This is a best-effort parse that handles
+      // nested braces and strings.
+      const trimmed = payload;
+      if (trimmed && trimmed[0] === "{") {
+        let depth = 0;
+        let inString = false;
+        let escapeNext = false;
+        let endIndex = -1;
+        for (let i = 0; i < trimmed.length; i++) {
+          const ch = trimmed[i];
+          if (inString) {
+            if (escapeNext) {
+              escapeNext = false;
+            } else if (ch === "\\") {
+              escapeNext = true;
+            } else if (ch === '"') {
+              inString = false;
+            }
+          } else {
+            if (ch === '"') {
+              inString = true;
+            } else if (ch === '{') {
+              depth++;
+            } else if (ch === '}') {
+              depth--;
+              if (depth === 0) {
+                endIndex = i + 1;
+                break;
+              }
+            }
+          }
+        }
+
+        if (endIndex > 0) {
+          const jsonPart = trimmed.slice(0, endIndex);
+          const rest = trimmed.slice(endIndex).trimStart();
+          try {
+            const obj2 = JSON.parse(jsonPart);
+            try {
+              console.debug("[stream] leading metadata frame", obj2);
+            } catch (e) {}
+            // If metadata present but there's trailing text, return the text.
+            // If trailing text is empty, return an empty piece so nothing is shown.
+            if (rest.length === 0) return { piece: "", done: false };
+            return { piece: rest, done: false };
+          } catch {
+            // fall through to returning the whole payload below
+          }
+        }
+      }
+
       return { piece: payload, done: false };
     }
   }
@@ -213,13 +265,14 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
         const { piece, done: isDone } = parsePayload(payload);
 
         if (isDone) {
-          // close streaming flag
+          // close streaming flag and ensure common markdown constructs are balanced
           onMessagesChange((m) => {
             const last = m[m.length - 1];
             if (last?.meta?.streaming) {
+              const balanced = balanceCommonMarkdown(last.content);
               return [
                 ...m.slice(0, -1),
-                { ...last, meta: { ...last.meta, streaming: false } },
+                { ...last, content: balanced, meta: { ...last.meta, streaming: false } },
               ];
             }
             return m;
@@ -274,14 +327,31 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
     onMessagesChange((m) => {
       const last = m[m.length - 1];
       if (last?.meta?.streaming) {
+        const balanced = balanceCommonMarkdown(last.content);
         return [
           ...m.slice(0, -1),
-          { ...last, meta: { ...last.meta, streaming: false } },
+          { ...last, content: balanced, meta: { ...last.meta, streaming: false } },
         ];
       }
       return m;
     });
     console.debug("[streamFrom] end", { url, streamId });
+  }
+
+  // Light-weight helper to try and close the most common unbalanced markdown
+  // constructs we see in streaming outputs (primarily unclosed ``` code fences).
+  function balanceCommonMarkdown(content: string) {
+    if (!content) return content;
+    try {
+      // Balance triple-backtick fences by ensuring an even count
+      const fenceMatches = content.match(/```/g) || [];
+      if (fenceMatches.length % 2 === 1) {
+        return content + "\n```";
+      }
+    } catch (e) {
+      // ignore
+    }
+    return content;
   }
 
   const stopGeneration = () => {
@@ -448,9 +518,19 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
       abortControllerRef.current = controller;
 
       // Streaming-only path
+      // Add cache-bypass signals so the server is instructed to perform a
+      // fresh model call rather than returning a cached result. We include
+      // unique request_id and timestamp for robust cache key divergence.
       await streamFrom(`${API_BASE}/stream`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          // Standard cache-control headers (helpful for some proxies)
+          "Cache-Control": "no-cache, no-store, must-revalidate",
+          Pragma: "no-cache",
+          // Application-level hint the server can check
+          "X-Skip-Cache": "1",
+        },
         body: JSON.stringify({
           provider,
           model: modelToUse,
@@ -461,6 +541,11 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
           user_message: content,
           history: historyForApi, // ✅ contextual streaming
           greeted,
+          // Unique per-request nonce to avoid accidental cache hits
+          request_id: crypto.randomUUID(),
+          request_ts: Date.now(),
+          // Explicit flag servers can use to force a fresh model invocation
+          force_fresh: true,
         }),
         signal: controller.signal,
       });
@@ -596,9 +681,17 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
                 <div
                   className="prose prose-sm leading-relaxed max-w-none prose-headings:mt-3 prose-p:my-2 prose-ul:my-2 prose-ol:my-2 prose-li:my-1 prose-strong:font-semibold prose-pre:whitespace-pre-wrap prose-pre:break-words prose-code:px-1 prose-code:py-0.5 prose-code:bg-gray-100 prose-code:rounded"
                 >
-                  <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks]}>
-                    {m.content}
-                  </ReactMarkdown>
+                      {m.meta?.streaming ? (
+                        // While a message is streaming, render as plain preformatted
+                        // monospace text to avoid broken/incomplete Markdown rendering.
+                        <pre className="whitespace-pre-wrap break-words font-mono text-sm m-0">
+                          {m.content}
+                        </pre>
+                      ) : (
+                        <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks]}>
+                          {m.content}
+                        </ReactMarkdown>
+                      )}
                 </div>
               ) : (
                 <span>{m.content}</span>
