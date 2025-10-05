@@ -3,8 +3,10 @@ export default {
   content: [
     "./app/**/*.{js,ts,jsx,tsx,mdx}",
     "./components/**/*.{js,ts,jsx,tsx,mdx}",
+    "./hooks/**/*.{ts,tsx}",
+    "./lib/**/*.{ts,tsx}",
   ],
-  darkMode: "class", // allows <html class="dark"> toggle
+  darkMode: "class",
   theme: {
     extend: {
       fontFamily: {
@@ -20,6 +22,13 @@ export default {
           "Helvetica Neue",
           "sans-serif",
         ],
+      },
+      spacing: {
+        // 🔹 Centralized layout spacing tokens
+        "header-gap": "3rem", // space below header (≈ 48px)
+        "section-gap": "2rem", // default vertical rhythm (≈ 32px)
+        "section-gap-sm": "1.5rem", // optional small gap
+        "section-gap-lg": "2.5rem", // optional large gap
       },
     },
   },
