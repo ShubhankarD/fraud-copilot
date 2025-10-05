@@ -1,45 +1,41 @@
-"use client";
-import React from 'react';
+import React from "react";
 
-export interface PageLayoutProps {
-  /** Optional header node rendered above scrollable content */
+type PageLayoutProps = {
   header?: React.ReactNode;
-  /** Main page content */
   children: React.ReactNode;
-  /** Additional classes for outer wrapper */
-  className?: string;
-  /** Choose a background style */
-  backgroundVariant?: 'blue-split' | 'none';
-  /** If false, disables internal scroll and lets parent control (default true) */
-  scrollable?: boolean;
-  /** Optional content wrapper class applied to inner scroll area */
+  /**
+   * "blue-split"     -> 30% blue LEFT / 70% gray RIGHT (vertical split)
+   * "blue-split-h"   -> 30% blue TOP  / 70% gray BOTTOM (horizontal split)
+   * "plain"          -> solid gray background
+   */
+  backgroundVariant?: "blue-split" | "blue-split-h" | "plain";
+  containerClassName?: string;
   contentClassName?: string;
-}
+};
 
-/**
- * PageLayout: reusable shell that encapsulates the shared page background & flex layout.
- * - Handles full-height flex column
- * - Provides optional blue split background (30% brand top / 70% light bottom)
- * - Accepts an arbitrary header and scrollable body content
- */
 export default function PageLayout({
   header,
   children,
-  className = '',
-  backgroundVariant = 'blue-split',
-  scrollable = true,
-  contentClassName = ''
+  backgroundVariant = "blue-split-h", // default to horizontal now
+  containerClassName = "",
+  contentClassName = "",
 }: PageLayoutProps) {
+  const backgroundClass =
+    backgroundVariant === "blue-split-h"
+      ? "page-bg--split-h"
+      : backgroundVariant === "blue-split"
+        ? "page-bg--split"
+        : "min-h-screen bg-[#e2e7f5]";
+
   return (
-    <div className={`h-screen flex flex-col relative text-gray-900 dark:text-gray-100 ${className}`}>
-      {backgroundVariant === 'blue-split' && (
-        <div aria-hidden="true" className="absolute inset-0 -z-10">
-          <div className="h-[30%] bg-[#09214f] dark:bg-[#09214f]" />
-          <div className="h-[70%] bg-[#f6f6f6] dark:bg-gray-900" />
-        </div>
-      )}
+    <div className={`${backgroundClass} ${containerClassName}`}>
+      {/* Full-width header (search lives here) */}
       {header}
-      <div className={`flex-1 ${scrollable ? 'overflow-auto' : ''} ${contentClassName}`}>{children}</div>
+
+      {/* Centered body area below header */}
+      <main className={`mt-header-gap px-4 md:px-6 ${contentClassName}`}>
+        <div className="mx-auto w-full max-w-[1280px]">{children}</div>
+      </main>
     </div>
   );
 }

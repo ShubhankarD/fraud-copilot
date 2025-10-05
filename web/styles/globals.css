@@ -65,3 +65,47 @@ body {
 .pop-strong.pop-active { transform: scale(var(--pop-scale, 1.12)) rotate(var(--pop-rotate, 0deg)); }
 .pop-tilt { --pop-rotate: 2deg; }
 .pop-no-rotate { --pop-rotate: 0deg; }
+
+/* ===== Horizontal split background theme vars ===== */
+/* Light theme (default) */ 
+:root {
+  --page-blue: #09214f;   /* top band */
+  --page-gray: #ffffff;   /* bottom band */
+}
+
+/* Dark theme overrides */
+.dark {
+  --page-blue: #071635;   /* a hair darker than light top */
+  --page-gray: #0f172a;   /* slate-900-ish for bottom band */
+}
+
+/* 30% TOP blue / 70% BOTTOM gray */
+.page-bg--split-h {
+  min-height: 100svh;
+  background: linear-gradient(
+    180deg,
+    var(--page-blue) 0%,
+    var(--page-blue) 30%,
+    var(--page-gray) 30%,
+    var(--page-gray) 100%
+  );
+}
+
+/* Optional: pinned layer version (never gets covered by children) */
+.page-bg--layered-h {
+  min-height: 100svh;
+  position: relative;
+}
+.page-bg--layered-h::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    180deg,
+    var(--page-blue) 0%,
+    var(--page-blue) 30%,
+    var(--page-gray) 30%,
+    var(--page-gray) 100%
+  );
+}
