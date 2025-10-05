@@ -18,7 +18,7 @@ export type KpiCardConfig = {
 export const KPI_CARDS: KpiCardConfig[] = [
   {
     key: 'assigned',
-    label: 'Alerts Assigned',
+    label: 'Assigned',
     iconKey: ICON_KEYS.ASSIGNMENT,
     gradient: 'from-blue-100 to-blue-50',
     ring: 'ring-blue-200',
@@ -35,7 +35,7 @@ export const KPI_CARDS: KpiCardConfig[] = [
   },
   {
     key: 'pending',
-    label: 'Pending Actions',
+    label: 'Pending',
     iconKey: ICON_KEYS.PENDING_ACTIONS,
     gradient: 'from-amber-100 to-amber-50',
     ring: 'ring-amber-200',
