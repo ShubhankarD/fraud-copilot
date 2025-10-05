@@ -8,6 +8,7 @@ import React, {
   useImperativeHandle,
   useRef,
   useEffect,
+  useLayoutEffect,
 } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -15,9 +16,12 @@ import remarkBreaks from "remark-breaks";
 import TypingDots from "./TypingDots";
 import { CaseRow, Message, Provider, Task } from "../lib/types";
 import { taskLabel } from "../lib/tasks";
+import { uiConfig } from "../lib/uiConfig";
+import { useElementHeightVar } from "../hooks/useElementHeightVar";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "http://localhost:8001";
-const HISTORY_WINDOW = 12; // number of prior turns to send for context
+// Centralized via uiConfig for consistency across chat surfaces
+const HISTORY_WINDOW = uiConfig.chat.historyWindow;
 
 export type ChatWindowHandle = {
   runTask: (task: Task) => void;
@@ -62,13 +66,15 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
   const [compareMode, setCompareMode] = useState(false);
   const [showModelMenu, setShowModelMenu] = useState(false);
   const [showTopFade, setShowTopFade] = useState(false);
-  const [composerPad, setComposerPad] = useState(96); // dynamic bottom padding equal to composer height + small gap
+  // Composer height handled via CSS variable --chat-composer-height; we still read a fallback
   // Custom faint scrollbar thumb visibility & position
   const [showThumb, setShowThumb] = useState(false);
   const [thumbTop, setThumbTop] = useState(0);
   const FIXED_THUMB_HEIGHT = 44; // fixed height thumb
   const hideThumbTimerRef = useRef<any>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const [fixedHeight, setFixedHeight] = useState<number | null>(null);
 
   const PROVIDER_MODELS: Record<Provider, string[]> = {
     ollama: ["llama3:8b", "llama3:70b", "mistral:7b"],
@@ -93,35 +99,30 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
     return () => document.removeEventListener("mousedown", onClick);
   }, [showModelMenu]);
 
-  // Observe composer size to set exact bottom padding for scroll list
-  useEffect(() => {
-    const el = menuRef.current;
-    if (!el) return;
-    const update = () => {
-      try {
-        const h = el.offsetHeight || 0;
-        setComposerPad(h + 8); // +8px breathing room
-      } catch {
-        /* ignore */
-      }
-    };
-    update();
-    window.addEventListener("resize", update);
-    let ro: ResizeObserver | undefined;
-    try {
-      ro = new ResizeObserver(() => update());
-      ro.observe(el);
-    } catch {
-      /* ignore */
+  // Observe composer size and map to CSS variable (--chat-composer-height)
+  const composerRef = menuRef; // reuse existing ref
+  useElementHeightVar(composerRef as any, "--chat-composer-height", 8);
+
+  // Lock ChatWindow height to available viewport space to prevent vertical growth of the page.
+  useLayoutEffect(() => {
+    function compute() {
+      const el = rootRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const top = rect.top; // distance from viewport top
+      const available = window.innerHeight - top - 8; // small bottom gap
+      const clamped = Math.max(340, available); // ensure minimum usable height
+      setFixedHeight(clamped);
     }
+    compute();
+    window.addEventListener("resize", compute);
+    // Recompute after fonts/layout settle
+    const t = setTimeout(compute, 60);
     return () => {
-      window.removeEventListener("resize", update);
-      if (ro)
-        try {
-          ro.disconnect();
-        } catch {}
+      window.removeEventListener("resize", compute);
+      clearTimeout(t);
     };
-  }, [showModelMenu, input, thinking]);
+  }, []);
 
   // Normalize: always stream for all providers (streaming-only mode)
   const effectiveStreaming = true;
@@ -527,7 +528,11 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
   }, []);
 
   return (
-    <div className="flex flex-col flex-1 h-full min-h-0 min-w-0 px-4 md:px-6 pt-4 md:pt-6 bg-white dark:bg-gray-900 rounded-2xl border border-[#d5dbe9] dark:border-gray-800 overflow-visible">
+    <div
+      ref={rootRef}
+      className="flex flex-col min-h-0 min-w-0 px-4 md:px-6 pt-4 md:pt-6 bg-white dark:bg-gray-900 rounded-2xl border border-[#d5dbe9] dark:border-gray-800 overflow-hidden"
+      style={fixedHeight ? { height: fixedHeight } : undefined}
+    >
       {/* Internal Header (moved from page) */}
       <div
         className="relative flex items-center justify-center mb-3 mt-0 border border-gray-200 dark:border-gray-700 rounded-lg p-2"
@@ -559,18 +564,16 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
           {title ? `Copilot Chat - ${title}` : "Copilot Chat"}
         </h3>
       </div>
-      {/* Messages */}
-      <div className="relative flex-1 min-h-0 min-w-0">
+      {/* Messages area (flex-based) */}
+      <div className="flex-1 min-h-0 flex flex-col relative">
         <div
           ref={listRef}
-          className="absolute inset-0 overflow-auto flex flex-col gap-3 p-0 pt-0 bg-transparent scrollbar-none"
+          className="flex-1 min-h-0 overflow-auto flex flex-col gap-3 p-0 pt-0 bg-transparent scrollbar-none"
           style={{
-            scrollbarWidth: "none" as any,
-            paddingBottom: composerPad,
+            paddingBottom: "var(--chat-composer-height, 96px)",
             WebkitOverflowScrolling: "touch",
           }}
         >
-          {/* Messages */}
           {messages.map((m) => (
             <div
               key={m.id}
@@ -585,11 +588,7 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
             >
               {m.role === "assistant" ? (
                 <div
-                  className="prose prose-sm leading-relaxed max-w-none
-               prose-headings:mt-3 prose-p:my-2 prose-ul:my-2 prose-ol:my-2 prose-li:my-1
-               prose-strong:font-semibold
-               prose-pre:whitespace-pre-wrap prose-pre:break-words
-               prose-code:px-1 prose-code:py-0.5 prose-code:bg-gray-100 prose-code:rounded "
+                  className="prose prose-sm leading-relaxed max-w-none prose-headings:mt-3 prose-p:my-2 prose-ul:my-2 prose-ol:my-2 prose-li:my-1 prose-strong:font-semibold prose-pre:whitespace-pre-wrap prose-pre:break-words prose-code:px-1 prose-code:py-0.5 prose-code:bg-gray-100 prose-code:rounded"
                 >
                   <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks]}>
                     {m.content}
@@ -600,7 +599,6 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
               )}
             </div>
           ))}
-          {/* Show TypingDots only before streaming starts */}
           {thinking &&
             !(
               messages.length > 0 &&
@@ -611,32 +609,10 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
               </div>
             )}
         </div>
-        {/* Top fade overlay (fixed) */}
-        <div
-          aria-hidden
-          className={`pointer-events-none absolute top-0 left-0 right-0 h-8 z-10 transition-opacity duration-200 ${showTopFade ? "opacity-100" : "opacity-0"}`}
-        >
-          <div className="h-full bg-gradient-to-b from-white/60 to-transparent dark:from-gray-900/50" />
-        </div>
-        {/* Proportional scrollbar thumb overlay (fixed) */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute top-0 bottom-0 right-1 sm:right-2 w-2 flex select-none z-10"
-        >
-          <div className="relative w-full h-full">
-            <div
-              className={`absolute left-0 right-0 rounded-full bg-gray-400/30 dark:bg-gray-500/30 backdrop-blur-sm transition-opacity duration-300 will-change-transform ${showThumb ? "opacity-100" : "opacity-0"}`}
-              style={{
-                transform: `translateY(${thumbTop}px)`,
-                height: FIXED_THUMB_HEIGHT,
-              }}
-            />
-          </div>
-        </div>
       </div>
 
       {/* Composer with inline model selector (ChatGPT-style) */}
-      <div className="mt-0 relative sticky bottom-6 z-40" ref={menuRef}>
+  <div className="mt-0 sticky bottom-6 z-40" ref={composerRef}>
         <div className="flex items-stretch gap-2 p-1.5 rounded-full bg-white/90 dark:bg-gray-800/90 backdrop-blur supports-[backdrop-filter]:bg-white/60 dark:supports-[backdrop-filter]:bg-gray-800/60 border border-gray-200 dark:border-gray-700">
           {/* Provider/Model trigger */}
           <button

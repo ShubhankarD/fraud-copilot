@@ -13,7 +13,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+  <html lang="en" className="h-full">
       <head>
         {/* Preconnect to Google Fonts for Material Symbols */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -28,7 +28,7 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block" rel="stylesheet" />
       </head>
       {/* Ensure base styles from globals.css apply */}
-      <body className="h-screen overflow-hidden">{children}</body>
+      <body className="h-full">{children}</body>
     </html>
   );
 }

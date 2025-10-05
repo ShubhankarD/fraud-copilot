@@ -7,6 +7,7 @@ import ChatWindow, { ChatWindowHandle } from "../../components/ChatWindow";
 import HeaderBar from "../../components/HeaderBar";
 import PageLayout from "../../components/PageLayout";
 import SidebarBody from "../../components/layout/SidebarBody";
+import FlexFillColumn from "@/components/layout/FlexFillColumn";
 import { CaseRow, Provider, Task, Message } from "../../lib/types";
 import QuickActions from "@/components/QuickActions";
 import { KpiMetrics, MetricConfig } from "@/components/KpiCards";
@@ -317,49 +318,55 @@ function AppShell() {
 
   // ---------- Build main & sidebar content (for SidebarBody) ----------
   const main = (
-    <div className="flex flex-col gap-section-gap">
-      <KpiMetrics metrics={caseMetrics} />
-      <ChatWindow
-        ref={chatRef}
-        selectedCase={selected}
-        provider={provider}
-        model={model}
-        streaming={streaming}
-        messages={activeMessages}
-        onMessagesChange={setActiveMessages}
-        onProviderChange={(p) => setProvider(p)}
-        onModelChange={(m) => setModel(m)}
-        title={
-          selected ? `${selected.alert_id || selected.case_id}` : "Conversation"
-        }
-        onBack={() => router.push("/dashboard")}
-        onReady={() => {
-          try {
-            const alertParam = searchParams.get("alert");
-            const taskKey = "summarize";
-            const currentAlert =
-              alertParam || selected?.alert_id || selected?.case_id || "";
-            if (!currentAlert) return;
-            const sessionKey = `copilot.autoRun:${currentAlert}:${taskKey}`;
-            const already =
-              typeof window !== "undefined" &&
-              sessionStorage.getItem(sessionKey);
-            if (!already) {
-              setTimeout(() => {
-                console.info(
-                  "[onReady] triggering summarize for",
-                  currentAlert
-                );
-                chatRef.current?.runTask(taskKey as Task);
-                try {
-                  sessionStorage.setItem(sessionKey, "1");
-                } catch {}
-              }, 250);
-            }
-          } catch {}
-        }}
-      />
-    </div>
+  <FlexFillColumn className="rounded-none p-0 h-full">
+      <div className="shrink-0">
+        <KpiMetrics metrics={caseMetrics} />
+      </div>
+      <div className="flex-1 min-h-0 flex">
+        <div className="flex flex-col flex-1 min-h-0">
+          <ChatWindow
+          ref={chatRef}
+          selectedCase={selected}
+          provider={provider}
+          model={model}
+          streaming={streaming}
+          messages={activeMessages}
+          onMessagesChange={setActiveMessages}
+          onProviderChange={(p) => setProvider(p)}
+          onModelChange={(m) => setModel(m)}
+          title={
+            selected ? `${selected.alert_id || selected.case_id}` : "Conversation"
+          }
+          onBack={() => router.push("/dashboard")}
+          onReady={() => {
+            try {
+              const alertParam = searchParams.get("alert");
+              const taskKey = "summarize";
+              const currentAlert =
+                alertParam || selected?.alert_id || selected?.case_id || "";
+              if (!currentAlert) return;
+              const sessionKey = `copilot.autoRun:${currentAlert}:${taskKey}`;
+              const already =
+                typeof window !== "undefined" &&
+                sessionStorage.getItem(sessionKey);
+              if (!already) {
+                setTimeout(() => {
+                  console.info(
+                    "[onReady] triggering summarize for",
+                    currentAlert
+                  );
+                  chatRef.current?.runTask(taskKey as Task);
+                  try {
+                    sessionStorage.setItem(sessionKey, "1");
+                  } catch {}
+                }, 250);
+              }
+            } catch {}
+          }}
+          />
+        </div>
+      </div>
+    </FlexFillColumn>
   );
 
   const sidebar = (
