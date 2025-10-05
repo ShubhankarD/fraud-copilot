@@ -265,14 +265,13 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
         const { piece, done: isDone } = parsePayload(payload);
 
         if (isDone) {
-          // close streaming flag and ensure common markdown constructs are balanced
+          // close streaming flag
           onMessagesChange((m) => {
             const last = m[m.length - 1];
             if (last?.meta?.streaming) {
-              const balanced = balanceCommonMarkdown(last.content);
               return [
                 ...m.slice(0, -1),
-                { ...last, content: balanced, meta: { ...last.meta, streaming: false } },
+                { ...last, meta: { ...last.meta, streaming: false } },
               ];
             }
             return m;
@@ -327,10 +326,9 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
     onMessagesChange((m) => {
       const last = m[m.length - 1];
       if (last?.meta?.streaming) {
-        const balanced = balanceCommonMarkdown(last.content);
         return [
           ...m.slice(0, -1),
-          { ...last, content: balanced, meta: { ...last.meta, streaming: false } },
+          { ...last, meta: { ...last.meta, streaming: false } },
         ];
       }
       return m;
@@ -338,21 +336,7 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
     console.debug("[streamFrom] end", { url, streamId });
   }
 
-  // Light-weight helper to try and close the most common unbalanced markdown
-  // constructs we see in streaming outputs (primarily unclosed ``` code fences).
-  function balanceCommonMarkdown(content: string) {
-    if (!content) return content;
-    try {
-      // Balance triple-backtick fences by ensuring an even count
-      const fenceMatches = content.match(/```/g) || [];
-      if (fenceMatches.length % 2 === 1) {
-        return content + "\n```";
-      }
-    } catch (e) {
-      // ignore
-    }
-    return content;
-  }
+  
 
   const stopGeneration = () => {
     // Abort any pending fetch/stream
@@ -681,17 +665,9 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
                 <div
                   className="prose prose-sm leading-relaxed max-w-none prose-headings:mt-3 prose-p:my-2 prose-ul:my-2 prose-ol:my-2 prose-li:my-1 prose-strong:font-semibold prose-pre:whitespace-pre-wrap prose-pre:break-words prose-code:px-1 prose-code:py-0.5 prose-code:bg-gray-100 prose-code:rounded"
                 >
-                      {m.meta?.streaming ? (
-                        // While a message is streaming, render as plain preformatted
-                        // monospace text to avoid broken/incomplete Markdown rendering.
-                        <pre className="whitespace-pre-wrap break-words font-mono text-sm m-0">
-                          {m.content}
-                        </pre>
-                      ) : (
-                        <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks]}>
-                          {m.content}
-                        </ReactMarkdown>
-                      )}
+                      <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks]}>
+                        {m.content}
+                      </ReactMarkdown>
                 </div>
               ) : (
                 <span>{m.content}</span>
