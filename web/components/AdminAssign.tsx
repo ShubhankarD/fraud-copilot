@@ -3,7 +3,14 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { api } from "../lib/api";
 
-type CaseRow = any;
+interface CaseRow {
+  alert_id?: string;
+  case_id?: string;
+  merchant?: string;
+  amount_usd?: number | string;
+  priority?: string;
+  assigned_to?: string;
+}
 type UserRow = { id: number; email: string; roles?: string[] };
 
 export default function AdminAssign() {
@@ -73,9 +80,9 @@ export default function AdminAssign() {
       setMessage(`Assigned ${ids.length} alerts to ${chosenUser.email}`);
       const cs = await api("/cases?limit=500"); setCases(cs || []);
       setSelectedCases(new Set());
-    } catch (e: any) {
-      console.error(e);
-      setMessage(String(e?.message || e));
+    } catch (err: unknown) {
+      console.error(err);
+      setMessage(String((err as { message?: string })?.message || String(err)));
     } finally {
       setLoading(false);
     }
@@ -89,7 +96,7 @@ export default function AdminAssign() {
           <div>
             <button
               className="px-3 py-1.5 text-sm rounded border bg-white text-gray-700 hover:bg-gray-100 dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600 dark:hover:bg-gray-600 mr-2"
-              onClick={() => setSelectedCases(new Set(cases.map((c) => c.alert_id || c.case_id)))}
+              onClick={() => setSelectedCases(new Set(cases.map((c) => String(c.alert_id ?? c.case_id ?? ''))))}
             >
               Select All
             </button>
@@ -117,7 +124,7 @@ export default function AdminAssign() {
             </thead>
             <tbody>
               {cases.map((c) => {
-                const id = c.alert_id || c.case_id;
+                const id = String(c.alert_id ?? c.case_id ?? '');
                 return (
                   <tr key={id} className="border-t">
                     <td className="py-1">

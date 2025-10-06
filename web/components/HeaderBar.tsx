@@ -1,5 +1,6 @@
 "use client";
 import React from "react";
+import { usePathname, useRouter } from 'next/navigation';
 
 type User = { id: number; email: string; roles?: string[] } | null;
 
@@ -39,6 +40,8 @@ export default function HeaderBar({
 }: HeaderBarProps) {
   const [showUserMenu, setShowUserMenu] = React.useState(false);
   const isAdmin = !!(currentUser && Array.isArray(currentUser.roles) && currentUser.roles.includes("admin"));
+  const router = useRouter();
+  const pathname = usePathname();
   // Friendly display name: prefer `name` if provided by API, otherwise derive from email
   const displayName = React.useMemo(() => {
     if (!currentUser) return "User";
@@ -59,7 +62,15 @@ export default function HeaderBar({
           <div className="flex items-center gap-4">
             <button
               type="button"
-              onClick={onLogoClick}
+              onClick={onLogoClick ?? (() => {
+                try {
+                  if (typeof pathname === 'string' && pathname.startsWith('/admin')) router.push('/admin');
+                  else router.push('/');
+                } catch (e) {
+                  // fallback
+                  router.push('/');
+                }
+              })}
               title="Home"
               aria-label="Home"
               className="w-10 h-10 rounded-lg bg-rose-600 flex items-center justify-center text-white dark:bg-rose-700 dark:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300 cursor-pointer"
@@ -88,14 +99,14 @@ export default function HeaderBar({
                 const display = (displayName || "User").trim();
                 const words = display.split(/\s+/).filter(Boolean);
                 let initials = "U";
-                if (words.length >= 2) {
-                  const first = words[0][0] ?? "";
-                  const last = words[words.length - 1][0] ?? "";
-                  initials = `${first}${last}`;
-                } else if (words.length === 1) {
-                  const w = words[0];
-                  initials = (w[0] ?? "") + ((w[1] ?? "") || "");
-                }
+                  if (words.length >= 2) {
+                    const first = (words[0]?.[0]) ?? "";
+                    const last = (words[words.length - 1]?.[0]) ?? "";
+                    initials = `${first}${last}`;
+                  } else if (words.length === 1) {
+                    const w = words[0] ?? '';
+                    initials = (w[0] ?? '') + (w[1] ?? '');
+                  }
                 const disp = initials.toUpperCase();
 
                 return (
