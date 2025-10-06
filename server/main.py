@@ -17,7 +17,8 @@ from .core import cases as case_store
 from .core import prompts as core_prompts
 from .core.llm_provider import generate_text, stream_tokens
 from .core.streaming import sse_wrap
-from .core.tracing import trace_ctx, span_ctx, record_score  # new
+from .core.tracing import trace_ctx, span_ctx, record_score, flush as tracing_flush  # new
+from .core.logging_utils import debug, info, warn, error
 from .core import heuristics as heuristics
 # --- Auth backend integration (new) ---
 from .config import settings
@@ -40,6 +41,15 @@ Base.metadata.create_all(engine)
 def _check_env():
     has_key = bool(os.getenv("OPENAI_API_KEY"))
     print(f"[server] OPENAI_API_KEY present: {has_key}")
+
+
+@app.on_event("shutdown")
+def _flush_tracing():  # ensure any buffered Langfuse data is sent
+    try:
+        tracing_flush()
+        print("[server] tracing flushed")
+    except Exception:
+        pass
 
 CORS_ORIGINS = os.environ.get("CORS_ORIGINS", "http://localhost:3001")
 origins = [o.strip() for o in CORS_ORIGINS.split(",") if o.strip()]
@@ -316,8 +326,10 @@ async def upload_cases(file: UploadFile = File(...), db: Session = Depends(get_d
 async def generate(body: GenerateBody):
     # Prefer alert_id but fall back to case_id for backwards compatibility
     lookup_id = body.alert_id or body.case_id
+    debug("endpoint.generate.start", task=body.task, provider=body.provider, model=body.model, lookup_id=lookup_id)
     row = case_store.get_case_by_id(lookup_id) if lookup_id else None
     if not row:
+        warn("endpoint.generate.case_not_found", lookup_id=lookup_id)
         return JSONResponse({"error": "case not found"}, status_code=404)
 
     label = _human_task_label(body.task, body.task_label)
@@ -333,14 +345,17 @@ async def generate(body: GenerateBody):
         body.history or [],
         body.greeted,
     )
+    debug("endpoint.generate.success", task=body.task, provider=body.provider, model=body.model, chars=len(result or ""))
     return {"text": result}
 
 # ---------- Streaming with history (preferred: POST) ----------
 @app.post("/stream")
 async def stream_post(body: StreamBody):
     lookup_id = body.alert_id or body.case_id
+    debug("endpoint.stream.start", task=body.task, provider=body.provider, model=body.model, lookup_id=lookup_id)
     row = case_store.get_case_by_id(lookup_id) if lookup_id else None
     if not row:
+        warn("endpoint.stream.case_not_found", lookup_id=lookup_id)
         return JSONResponse({"error": "case not found"}, status_code=404)
 
     label = _human_task_label(body.task, body.task_label)
@@ -362,8 +377,9 @@ async def stream_post(body: StreamBody):
             if (body.task or "") in ("summarize", "free_chat"):
                 # Small heuristic: suggest 'next_best_action' and 'explain_score'
                 yield "\n{" + '"suggested_actions": ["next_best_action","explain_score"]' + "}"
-        except Exception:
-            pass
+            debug("endpoint.stream.complete", task=body.task, provider=body.provider, model=body.model)
+        except Exception as exc:
+            error("endpoint.stream.post_hook_error", detail=str(exc))
 
     return StreamingResponse(sse_wrap(agen()), media_type="text/event-stream")
 

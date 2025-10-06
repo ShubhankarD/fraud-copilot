@@ -3,10 +3,14 @@ import os
 from contextlib import contextmanager
 from typing import Optional, Dict, Any
 
-try:
-    from langfuse.client import Langfuse
-except Exception:
-    Langfuse = None  # type: ignore
+# Prefer modern import path; keep fallback for older internal layout.
+try:  # pragma: no cover - defensive import
+    from langfuse import Langfuse  # type: ignore
+except Exception:  # pragma: no cover
+    try:
+        from langfuse.client import Langfuse  # type: ignore
+    except Exception:  # pragma: no cover
+        Langfuse = None  # type: ignore
 
 
 class _NoopSpan:
@@ -35,21 +39,40 @@ class _NoopTrace:
 
 
 _langfuse = None
-if Langfuse is not None:
+
+
+def _init_client() -> Optional[object]:
+    """Create a singleton Langfuse client (lazy). Safe in multi-import scenarios.
+
+    Env compatibility:
+      - LANGFUSE_HOST (preferred) or LANGFUSE_URL
+      - LANGFUSE_PUBLIC_KEY / LANGFUSE_SECRET_KEY
+    """
+    global _langfuse
+    if _langfuse is not None:
+        return _langfuse
+    if Langfuse is None:
+        return None
+    host = (
+        os.getenv("LANGFUSE_HOST")
+        or os.getenv("LANGFUSE_URL")
+        or "http://localhost:3030"
+    )
+    pk = os.getenv("LANGFUSE_PUBLIC_KEY")
+    sk = os.getenv("LANGFUSE_SECRET_KEY")
+    if not (pk and sk):
+        # Keys absent -> disable silently (common in dev without observability)
+        return None
     try:
-        _langfuse = Langfuse(
-            host=os.getenv("LANGFUSE_HOST", "http://localhost:3030"),
-            public_key=os.getenv("LANGFUSE_PUBLIC_KEY"),
-            secret_key=os.getenv("LANGFUSE_SECRET_KEY"),
-        )
-    except Exception as e:
-        # Don't crash the app if Langfuse is unavailable; use no-op fallback.
+        _langfuse = Langfuse(host=host, public_key=pk, secret_key=sk)
+    except Exception as e:  # pragma: no cover
         print(f"[langfuse] init failed, disabling tracing: {e}")
         _langfuse = None
+    return _langfuse
 
 
 def client() -> Optional[object]:
-    return _langfuse
+    return _init_client()
 
 
 @contextmanager
@@ -97,17 +120,55 @@ def span_ctx(trace, name: str, input: Optional[Dict[str, Any]] = None, tags: Opt
             raise
 
 
-def record_generation(span, model: str, prompt: str, completion: str, provider: str = "openai"):
-    try:
+def record_generation(
+    span,
+    *,
+    model: str,
+    input_text: str,
+    output_text: str,
+    provider: str = "openai",
+    metadata: Optional[Dict[str, Any]] = None,
+):
+    """Record an LLM generation on a span with backward compatibility.
+
+    Newer Langfuse SDKs (v2) expect input=/output= fields. Older versions
+    may still accept prompt=/completion=. We attempt the modern signature
+    first then fall back silently.
+    """
+    if not span:
+        return
+    meta = {"provider": provider}
+    if metadata:
+        meta.update(metadata)
+    try:  # Modern API
         span.generation(
             name="llm_generation",
-            model=model or "heuristic",
-            prompt=prompt,
-            completion=completion,
-            metadata={"provider": provider},
+            model=model or "unknown",
+            input=(input_text or ""),
+            output=(output_text or ""),
+            metadata=meta,
         )
-    except Exception:
-        # ignore logging errors
+    except TypeError:  # Fallback to deprecated prompt/completion naming
+        try:
+            span.generation(
+                name="llm_generation",
+                model=model or "unknown",
+                prompt=(input_text or ""),
+                completion=(output_text or ""),
+                metadata=meta,
+            )
+        except Exception:  # pragma: no cover
+            pass
+    except Exception:  # pragma: no cover
+        pass
+
+
+def flush():  # optional; call on shutdown to ensure background sender drains
+    try:
+        lf = client()
+        if lf and hasattr(lf, "flush"):
+            lf.flush()
+    except Exception:  # pragma: no cover
         pass
 
 

@@ -64,6 +64,27 @@ services:
     volumes:
       - minio:/data
 
+  # One-shot init job to ensure required buckets exist before Langfuse writes events.
+  # Creates the bucket referenced by S3_BUCKET (defaults to 'langfuse'). Safe to re-run.
+  minio-init:
+    image: minio/mc:latest
+    restart: "no"
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "
+      set -e; \
+      echo 'Waiting for MinIO...'; \
+      until (/usr/bin/mc alias set local http://minio:9000 ${MINIO_ROOT_USER:-minioadmin} ${MINIO_ROOT_PASSWORD:-minioadmin}) >/dev/null 2>&1; do sleep 2; done; \
+      echo 'Creating bucket: ${S3_BUCKET:-langfuse}'; \
+      /usr/bin/mc mb -p local/${S3_BUCKET:-langfuse} || true; \
+      echo 'Bucket ensure completed.'; \
+      "
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+
   langfuse-web:
     image: langfuse/langfuse:3
     restart: unless-stopped
@@ -72,6 +93,9 @@ services:
       clickhouse: { condition: service_healthy }
       redis: { condition: service_healthy }
       minio: { condition: service_healthy }
+      minio-init: { condition: service_completed_successfully }
+    env_file:
+      - ../.env
     environment:
       # Feature flags / app settings
       SIGNUP_ENABLED: ${ENABLE_SIGNUP:-false}
@@ -132,6 +156,9 @@ services:
       clickhouse: { condition: service_healthy }
       redis: { condition: service_healthy }
       minio: { condition: service_healthy }
+      minio-init: { condition: service_completed_successfully }
+    env_file:
+      - ../.env
     environment:
       # Use the same var name you requested, backed by the internal URL
       DATABASE_URL: postgresql://langfuse:langfuse@postgres:5432/langfuse
