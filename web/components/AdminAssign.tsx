@@ -11,7 +11,7 @@ interface CaseRow {
   priority?: string;
   assigned_to?: string;
 }
-type UserRow = { id: number; email: string; roles?: string[] };
+type UserRow = { id: number; email: string; name?: string; roles?: string[] };
 
 export default function AdminAssign() {
   const [cases, setCases] = useState<CaseRow[]>([]);
@@ -56,8 +56,37 @@ export default function AdminAssign() {
   const filteredUsers = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return users;
-    return users.filter((u) => (u.email || "").toLowerCase().includes(q) || String(u.id).startsWith(q));
+    return users.filter((u) => {
+      const display = ((u.name && u.name.trim()) ? u.name : (u.email || '')).toLowerCase();
+      // also consider email local-part
+      const local = (u.email || '').split('@')[0].toLowerCase();
+      return display.includes(q) || local.includes(q) || String(u.id).startsWith(q);
+    });
   }, [users, query]);
+
+  function displayNameFor(u: UserRow) {
+    if (u.name && u.name.trim()) return u.name;
+    const email = u.email || '';
+    const local = email.split('@')[0] || email;
+    const parts = local.split(/[._\- ]+/).filter(Boolean);
+    if (parts.length === 0) return email;
+    const titled = parts.map(p => p.length ? (p[0].toUpperCase() + p.slice(1)) : p).join(' ');
+    return titled || email;
+  }
+
+  function initialsFor(u: UserRow) {
+    const name = displayNameFor(u) || (u.email || 'U');
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) {
+      const first = (parts[0][0] ?? '').toUpperCase();
+      const last = (parts[parts.length - 1][0] ?? '').toUpperCase();
+      return (first + last).slice(0,2) || 'U';
+    }
+    const w = parts[0] || name;
+    const a = (w[0] ?? '').toUpperCase();
+    const b = (w[1] ?? '').toUpperCase();
+    return ((a + b) || 'U').slice(0,2);
+  }
 
   function toggleCase(caseId: string) {
     setSelectedCases((s) => {
@@ -77,7 +106,7 @@ export default function AdminAssign() {
       for (const cid of ids) {
         await api(`/admin/cases/${encodeURIComponent(cid)}/assign`, { method: "POST", body: JSON.stringify({ user_id: chosenUser.id }) });
       }
-      setMessage(`Assigned ${ids.length} alerts to ${chosenUser.email}`);
+  setMessage(`Assigned ${ids.length} alerts to ${chosenUser ? (chosenUser.name ?? chosenUser.email) : 'user'}`);
       const cs = await api("/cases?limit=500"); setCases(cs || []);
       setSelectedCases(new Set());
     } catch (err: unknown) {
@@ -88,9 +117,44 @@ export default function AdminAssign() {
     }
   }
 
+  // resizer state: left pane width as percent
+  const containerRef = React.useRef<HTMLDivElement | null>(null);
+  const startXRef = React.useRef<number>(0);
+  const startLeftPxRef = React.useRef<number>(0);
+  const [leftPct, setLeftPct] = useState<number>(66);
+
+  const onPointerMove = React.useCallback((ev: PointerEvent) => {
+    const container = containerRef.current;
+    if (!container) return;
+    const rect = container.getBoundingClientRect();
+    const delta = ev.clientX - startXRef.current;
+    const newLeftPx = Math.max(0, startLeftPxRef.current + delta);
+    const newPct = (newLeftPx / rect.width) * 100;
+    const bounded = Math.min(90, Math.max(20, newPct));
+    setLeftPct(bounded);
+  }, []);
+
+  const onPointerUp = React.useCallback(() => {
+    document.removeEventListener('pointermove', onPointerMove);
+    document.removeEventListener('pointerup', onPointerUp);
+  }, [onPointerMove]);
+
+  const onDividerPointerDown = React.useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    const container = containerRef.current;
+    if (!container) return;
+    const rect = container.getBoundingClientRect();
+    startXRef.current = e.clientX;
+    startLeftPxRef.current = (leftPct / 100) * rect.width;
+    // attach document listeners
+    document.addEventListener('pointermove', onPointerMove);
+    document.addEventListener('pointerup', onPointerUp);
+    // prevent text selection while dragging
+    (e.target as Element).setPointerCapture?.(e.pointerId);
+  }, [leftPct, onPointerMove, onPointerUp]);
+
   return (
-    <div className="grid grid-cols-3 gap-4">
-      <div className="col-span-2">
+    <div ref={containerRef} className="flex w-full h-full" style={{ gap: '1rem' }}>
+      <div className="" style={{ width: `${leftPct}%`, minWidth: '20%' }}>
         <div className="mb-2 flex items-center justify-between">
           <div className="body-text text-gray-600">Alerts ({cases.length})</div>
           <div>
@@ -144,21 +208,45 @@ export default function AdminAssign() {
         </div>
       </div>
 
-      <div className="col-span-1">
+      {/* subtle divider: tiny hit area with a three-dot handle that reveals on hover */}
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        onPointerDown={onDividerPointerDown}
+        className="w-3 cursor-col-resize flex items-center justify-center group"
+        title="Drag to resize"
+      >
+        <div className="flex flex-col items-center space-y-1">
+          <span className="block h-1 w-1 rounded-full bg-gray-400 dark:bg-gray-600 opacity-30 group-hover:opacity-90 transition-opacity duration-150" />
+          <span className="block h-1 w-1 rounded-full bg-gray-400 dark:bg-gray-600 opacity-30 group-hover:opacity-90 transition-opacity duration-150" />
+          <span className="block h-1 w-1 rounded-full bg-gray-400 dark:bg-gray-600 opacity-30 group-hover:opacity-90 transition-opacity duration-150" />
+        </div>
+      </div>
+
+      <div className="flex-1" style={{ minWidth: '20%' }}>
         <div className="mb-2">Assign to user</div>
         <input className="w-full mb-2 px-2 py-1 border rounded" placeholder="Search user by email or id" value={query} onChange={(e) => setQuery(e.target.value)} />
         <div className="h-[48vh] overflow-auto border rounded bg-white p-2">
           {filteredUsers.map((u) => (
-            <div key={u.id} className={`p-2 cursor-pointer rounded ${chosenUser?.id === u.id ? 'bg-blue-50 border-l-4 border-blue-400' : ''}`} onClick={() => setChosenUser(u)}>
-              <div className="text-sm font-medium">{u.email}</div>
-              <div className="text-xs text-gray-500">id: {u.id} • roles: {(u.roles || []).join(',')}</div>
+            <div key={u.id} className={`p-2 cursor-pointer rounded flex items-center ${chosenUser?.id === u.id ? 'bg-blue-50 border-l-4 border-blue-400' : ''}`} onClick={() => setChosenUser(u)}>
+              <div className="w-8 h-8 rounded-full bg-[#09214f] text-white flex items-center justify-center font-medium mr-3 flex-shrink-0" aria-hidden>
+                {initialsFor(u)}
+              </div>
+              <div className="min-w-0">
+                <div className="text-sm font-medium truncate">{displayNameFor(u)}</div>
+                <div className="text-xs text-gray-500 truncate">{u.email}</div>
+              </div>
             </div>
           ))}
         </div>
 
         <div className="mt-3">
-          <button className="px-4 py-2 bg-blue-600 text-white rounded disabled:opacity-50" disabled={loading} onClick={assignSelected}>
-            {loading ? 'Assigning…' : 'Assign Selected'}
+          <button
+            className="px-4 py-2 bg-blue-600 text-white rounded disabled:opacity-50"
+            disabled={loading}
+            onClick={assignSelected}
+          >
+            {loading ? 'Assigning…' : (chosenUser ? `Assign to ${displayNameFor(chosenUser)}` : 'Assign Selected')}
           </button>
         </div>
 

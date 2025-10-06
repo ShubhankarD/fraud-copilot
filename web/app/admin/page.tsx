@@ -9,7 +9,7 @@ import { useRequireAuth } from "../../lib/useRequireAuth";
 import { useRouter } from "next/navigation";
 import { me as apiMe, logout as apiLogout } from "../../lib/auth";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "http://localhost:8001";
+// API_BASE is used inside the BulkAssignmentContent; keep local there instead of top-level
 
 export default function AdminPage() {
   const ready = useRequireAuth();
@@ -51,28 +51,71 @@ export default function AdminPage() {
           <h2 className="text-2xl font-semibold">Admin — Bulk Alert Assignment</h2>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 gap-6">
           <SectionCard title="Bulk Assignment">
-            <div>
-              <AdminAssign />
-            </div>
-          </SectionCard>
-
-          <SectionCard title="Upload CSV (admin only)">
-            <UploadCsvPanel
-              apiBase={API_BASE}
-              onUploaded={async () => {
-                try {
-                  await fetch(`${API_BASE}/cases?limit=500`, { credentials: "include" });
-                } catch (err) {
-                  console.warn("Failed prefetching cases after upload", err);
-                }
-              }}
-            />
+            <BulkAssignmentContent />
           </SectionCard>
         </div>
       </div>
     </PageLayout>
+  );
+}
+
+function BulkAssignmentContent() {
+  const [showUpload, setShowUpload] = React.useState(false);
+  const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "http://localhost:8001";
+
+  return (
+    <div>
+      <div className="mb-3 flex items-center justify-between">
+        <div className="text-sm text-gray-600">Manage alerts and assign to users</div>
+        <div>
+          <button
+            type="button"
+            onClick={() => setShowUpload(true)}
+            className="inline-flex items-center px-3 py-1.5 text-sm rounded border bg-white text-gray-700 hover:bg-gray-100 dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600 dark:hover:bg-gray-600"
+          >
+            Upload CSV
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <AdminAssign />
+      </div>
+
+      {showUpload && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          <div className="absolute inset-0 bg-black/40" onClick={() => setShowUpload(false)} />
+          <div className="relative w-full max-w-2xl mx-4">
+            <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-6">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-medium">Upload CSV (admin only)</h3>
+                <button
+                  aria-label="Close"
+                  onClick={() => setShowUpload(false)}
+                  className="px-2 py-1 rounded text-gray-600 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-700"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <UploadCsvPanel
+                apiBase={API_BASE}
+                onUploaded={async () => {
+                  try {
+                    await fetch(`${API_BASE}/cases?limit=500`, { credentials: "include" });
+                  } catch (err) {
+                    console.warn("Failed prefetching cases after upload", err);
+                  }
+                  setShowUpload(false);
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
