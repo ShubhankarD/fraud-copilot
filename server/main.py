@@ -357,6 +357,13 @@ async def stream_post(body: StreamBody):
             body.greeted,
         ):
             yield tok
+        # After streaming completes, offer suggested inline actions for summarize-like turns.
+        try:
+            if (body.task or "") in ("summarize", "free_chat"):
+                # Small heuristic: suggest 'next_best_action' and 'explain_score'
+                yield "\n{" + '"suggested_actions": ["next_best_action","explain_score"]' + "}"
+        except Exception:
+            pass
 
     return StreamingResponse(sse_wrap(agen()), media_type="text/event-stream")
 
@@ -407,5 +414,11 @@ async def stream_get(
             greeted,
         ):
             yield tok
+        # Suggest inline actions after summary-like tasks
+        try:
+            if (task or "") in ("summarize", "free_chat"):
+                yield "\n{" + '"suggested_actions": ["next_best_action","explain_score"]' + "}"
+        except Exception:
+            pass
 
     return StreamingResponse(sse_wrap(agen()), media_type="text/event-stream")

@@ -571,6 +571,48 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
     }
   };
 
+  // Infer contextual suggested actions from assistant message text.
+  // Returns an array of objects { task?: Task, label: string } where task is a known task key
+  // if we can map it, otherwise task is undefined and label is a free-form instruction.
+  function inferActionsFromText(text: string) {
+    const suggestions: { task?: Task; label: string }[] = [];
+    if (!text || !text.trim()) return suggestions;
+    const lc = text.toLowerCase();
+
+    // If the model explicitly mentions score / risk, suggest explain/analysis actions
+    if (/(fraud score|risk score|score:|risk:|model assigned score|fraud_score|fraud score:)/i.test(lc)) {
+      suggestions.push({ task: "explain_score", label: taskLabel("explain_score") });
+      suggestions.push({ task: "next_best_action", label: taskLabel("next_best_action") });
+    }
+
+    // Transaction anomaly / history suggestions
+    if (/(anomal|unusual|pattern|velocity|prior disputes|prior transactions|linked case|linked cases|repeat|repeat transaction)/i.test(lc)) {
+      suggestions.push({ task: "next_best_action", label: "Review prior transaction history" });
+    }
+
+    // SAR / regulatory mentions
+    if (/(sar|suspicious activity report|file a sar|bsa|kyc|reg)/i.test(lc)) {
+      suggestions.push({ task: "draft_sar", label: taskLabel("draft_sar") });
+      suggestions.push({ task: "compliance_checklist", label: taskLabel("compliance_checklist") });
+    }
+
+    // If the assistant already provided a clear recommendation, add a 'take action' option
+    if (/recommend(ed|ation)?|recommendation|suggest/i.test(lc)) {
+      suggestions.push({ task: "next_best_action", label: taskLabel("next_best_action") });
+    }
+
+    // Remove duplicate labels (preserve first occurrence)
+    const seen = new Set<string>();
+    const unique = [] as typeof suggestions;
+    for (const s of suggestions) {
+      if (!seen.has(s.label)) {
+        seen.add(s.label);
+        unique.push(s);
+      }
+    }
+    return unique;
+  }
+
   useImperativeHandle(ref, () => ({
     runTask: (task: Task) => {
       send(task);
@@ -649,31 +691,124 @@ const ChatWindow = forwardRef<ChatWindowHandle, Props>(function ChatWindow(
             transform: "translateZ(0)",
           } as React.CSSProperties}
         >
-          {messages.map((m) => (
-            <div
-              key={m.id}
-              className={
-                m.role === "user"
-                  ? "self-end text-gray-900 dark:text-gray-100 rounded-3xl px-5 py-3 max-w-[85%] whitespace-pre-wrap chat-message"
-                  : "self-stretch w-full bg-transparent text-gray-900 dark:text-gray-100 px-1 sm:px-2 py-3 chat-message"
+          {messages.map((m) => {
+            // Attempt to extract structured suggested actions from the message content.
+            // We support two lightweight metadata conventions emitted by model/providers:
+            // 1) A trailing ```json``` fenced block containing {"suggested_actions": [...]}.
+            // 2) A trailing raw JSON object starting on its own line like "\n{"suggested_actions":...}".
+            // If found we remove the metadata from the rendered message and expose the actions.
+            let displayContent = m.content || "";
+            let suggestedActions: Task[] | undefined = undefined;
+
+            try {
+              const trimmed = (m.content || "").trimEnd();
+              // 1) ```json``` fence
+              const fenceIdx = trimmed.lastIndexOf('```json');
+              if (fenceIdx !== -1) {
+                const afterFence = trimmed.slice(fenceIdx + '```json'.length);
+                const endFence = afterFence.lastIndexOf('```');
+                if (endFence !== -1) {
+                  const jsonText = afterFence.slice(0, endFence).trim();
+                  const parsed = JSON.parse(jsonText);
+                  if (parsed && Array.isArray(parsed.suggested_actions)) {
+                    suggestedActions = parsed.suggested_actions as Task[];
+                    displayContent = trimmed.slice(0, fenceIdx).trimEnd();
+                  }
+                }
               }
-              style={
-                m.role === "user" ? { background: "#e9e9e980" } : undefined
+
+              // 2) trailing raw JSON object
+              if (!suggestedActions) {
+                // find last lone '{' that starts a JSON object near the end
+                const lastBrace = trimmed.lastIndexOf('\n{');
+                if (lastBrace !== -1) {
+                  const maybeJson = trimmed.slice(lastBrace + 1).trim();
+                  try {
+                    const parsed2 = JSON.parse(maybeJson);
+                    if (parsed2 && Array.isArray(parsed2.suggested_actions)) {
+                      suggestedActions = parsed2.suggested_actions as Task[];
+                      displayContent = trimmed.slice(0, lastBrace).trimEnd();
+                    }
+                  } catch (e) {
+                    // not JSON, ignore
+                  }
+                }
               }
-            >
+            } catch (e) {
+              // ignore parse errors and fall back to raw content
+            }
+
+            // Heuristic inference: only infer suggestions after the message has finished streaming.
+            let inferred: { task?: Task; label: string }[] | undefined = undefined;
+            try {
+              // Only infer when the assistant message is not streaming (finalized)
+              const isStreaming = !!(m.meta && (m.meta as any).streaming);
+              if (!suggestedActions && !isStreaming) {
+                inferred = inferActionsFromText(displayContent);
+              }
+            } catch (e) {
+              // ignore
+            }
+
+            return (
+              <React.Fragment key={m.id}>
+                <div
+                  className={
+                    m.role === "user"
+                      ? "self-end text-gray-900 dark:text-gray-100 rounded-3xl px-5 py-3 max-w-[85%] whitespace-pre-wrap chat-message"
+                      : "self-stretch w-full bg-transparent text-gray-900 dark:text-gray-100 px-1 sm:px-2 py-3 chat-message"
+                  }
+                  style={m.role === "user" ? { background: "#e9e9e980" } : undefined}
+                >
               {m.role === "assistant" ? (
                 <div
                   className="prose prose-sm leading-relaxed max-w-none prose-headings:mt-3 prose-p:my-2 prose-ul:my-2 prose-ol:my-2 prose-li:my-1 prose-strong:font-semibold prose-pre:whitespace-pre-wrap prose-pre:break-words prose-code:px-1 prose-code:py-0.5 prose-code:bg-gray-100 prose-code:rounded"
                 >
                       <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks]}>
-                        {m.content}
+                        {displayContent}
                       </ReactMarkdown>
+                      {/* Render suggested action buttons if present (explicit or inferred).
+                          Buttons only show when the message is fully streamed (not meta.streaming). */}
+                      {((suggestedActions && suggestedActions.length > 0) || (inferred && inferred.length > 0)) && !((m.meta as any)?.streaming) && (
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          {/* Explicit suggestions (model-provided task keys or labels) */}
+                          {(suggestedActions || []).map((t) => {
+                            // t may be a task key string; prefer mapping to known Task label
+                            const label = taskLabel((t as unknown) as Task) || String(t);
+                            const taskKey = (['summarize','next_best_action','explain_score','draft_sar','compliance_checklist'] as string[]).includes(t)
+                              ? (t as Task)
+                              : undefined;
+                            return (
+                              <button
+                                key={`explicit-${t}`}
+                                onClick={() => (taskKey ? send(taskKey) : send(String(t)))}
+                                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-100 hover:bg-gray-200 dark:hover:bg-gray-700 transition"
+                              >
+                                {label}
+                              </button>
+                            );
+                          })}
+
+                          {/* Inferred suggestions based on content */}
+                          {(inferred || []).map((s) => (
+                            <button
+                              key={`inferred-${s.label}`}
+                              onClick={() => (s.task ? send(s.task) : send(s.label))}
+                              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium bg-white/90 dark:bg-gray-800/80 text-gray-800 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700 transition ring-1 ring-gray-200/50"
+                            >
+                              {s.label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
                 </div>
               ) : (
                 <span>{m.content}</span>
               )}
-            </div>
-          ))}
+                </div>
+              </React.Fragment>
+            );
+          })}
           {thinking &&
             !(
               messages.length > 0 &&
