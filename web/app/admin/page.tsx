@@ -47,14 +47,12 @@ export default function AdminPage() {
       }
     >
       <div className="space-y-6 py-6">
-        <div className="flex items-center justify-between">
-          <h2 className="text-2xl font-semibold">Admin — Bulk Alert Assignment</h2>
-        </div>
-
         <div className="grid grid-cols-1 gap-6">
-          <SectionCard title="Bulk Assignment">
-            <BulkAssignmentContent />
-          </SectionCard>
+          <div className="w-full max-w-6xl mx-auto">
+            <SectionCard title="Bulk Assignment">
+              <BulkAssignmentContent />
+            </SectionCard>
+          </div>
         </div>
       </div>
     </PageLayout>
@@ -67,8 +65,7 @@ function BulkAssignmentContent() {
 
   return (
     <div>
-      <div className="mb-3 flex items-center justify-between">
-        <div className="text-sm text-gray-600">Manage alerts and assign to users</div>
+      <div className="mb-3 flex items-center justify-end">
         <div>
           <button
             type="button"

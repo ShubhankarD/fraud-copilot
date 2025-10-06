@@ -88,6 +88,27 @@ export default function AdminAssign() {
     return ((a + b) || 'U').slice(0,2);
   }
 
+  function assignedName(assigned?: unknown) {
+    if (assigned == null) return '-';
+    // coerce to string for safe operations (handles numbers or other types)
+    const assignedStr = typeof assigned === 'string' ? assigned : String(assigned);
+
+    // Try to find a user by email or id
+    const byUser = users.find((u) => u.email === assignedStr || String(u.id) === assignedStr);
+    if (byUser) return displayNameFor(byUser);
+
+    // If it's an email, derive a friendly name from local-part
+    if (assignedStr.includes('@')) {
+      const local = assignedStr.split('@')[0] || assignedStr;
+      const parts = local.split(/[._\- ]+/).filter(Boolean);
+      if (parts.length === 0) return assignedStr;
+      return parts.map(p => p.length ? (p[0].toUpperCase() + p.slice(1)) : p).join(' ');
+    }
+
+    // Fallback to the coerced assigned string
+    return assignedStr;
+  }
+
   function toggleCase(caseId: string) {
     setSelectedCases((s) => {
       const next = new Set(s);
@@ -199,7 +220,7 @@ export default function AdminAssign() {
                     <td className="py-1">{c.merchant}</td>
                     <td className="py-1">{c.amount_usd}</td>
                     <td className="py-1">{c.priority ?? "-"}</td>
-                    <td className="py-1">{c.assigned_to ?? "-"}</td>
+                    <td className="py-1">{assignedName(c.assigned_to)}</td>
                   </tr>
                 );
               })}
