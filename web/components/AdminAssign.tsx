@@ -87,8 +87,18 @@ export default function AdminAssign() {
         <div className="mb-2 flex items-center justify-between">
           <div className="body-text text-gray-600">Alerts ({cases.length})</div>
           <div>
-            <button className="px-3 py-1 mr-2 border rounded" onClick={() => setSelectedCases(new Set(cases.map((c) => c.alert_id || c.case_id)))}>Select All</button>
-            <button className="px-3 py-1 border rounded" onClick={() => setSelectedCases(new Set())}>Clear</button>
+            <button
+              className="px-3 py-1.5 text-sm rounded border bg-white text-gray-700 hover:bg-gray-100 dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600 dark:hover:bg-gray-600 mr-2"
+              onClick={() => setSelectedCases(new Set(cases.map((c) => c.alert_id || c.case_id)))}
+            >
+              Select All
+            </button>
+            <button
+              className="px-3 py-1.5 text-sm rounded border bg-white text-gray-700 hover:bg-gray-100 dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600 dark:hover:bg-gray-600"
+              onClick={() => setSelectedCases(new Set())}
+            >
+              Clear
+            </button>
           </div>
         </div>
 

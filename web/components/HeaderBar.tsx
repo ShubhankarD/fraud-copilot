@@ -39,6 +39,18 @@ export default function HeaderBar({
 }: HeaderBarProps) {
   const [showUserMenu, setShowUserMenu] = React.useState(false);
   const isAdmin = !!(currentUser && Array.isArray(currentUser.roles) && currentUser.roles.includes("admin"));
+  // Friendly display name: prefer `name` if provided by API, otherwise derive from email
+  const displayName = React.useMemo(() => {
+    if (!currentUser) return "User";
+    // prefer a name property if present (avoid `any` by using a generic lookup)
+    const maybeName = (currentUser as Record<string, unknown>)['name'];
+    if (typeof maybeName === 'string' && maybeName.trim()) return maybeName.trim();
+    const email = currentUser.email || "";
+    const local = email.split("@")[0] || email;
+    const parts = local.split(/[.\-_ ]+/).filter(Boolean);
+    const titled = parts.map(p => p.length === 0 ? p : p[0].toUpperCase() + p.slice(1)).join(" ");
+    return titled || email || "User";
+  }, [currentUser]);
 
   return (
     <header data-section="header" className={`w-full bg-white text-gray-900 dark:bg-gray-900 dark:text-gray-100 ${className}`}>
@@ -70,18 +82,46 @@ export default function HeaderBar({
             )}
             {/* Dashboard navigation removed as per latest requirement */}
 
-            <div className="relative">
-              <button
-                aria-label="User menu"
-                aria-haspopup="true"
-                aria-expanded={showUserMenu}
-                onClick={() => setShowUserMenu((s) => !s)}
-                className="w-10 h-10 rounded-full bg-[#09214f] text-white flex items-center justify-center font-medium dark:bg-[#09214f] dark:text-white"
-              >
-                U
-              </button>
+            <div className="relative flex items-center gap-2">
+              {/** derive initials from displayName (first + last initial) */}
+              {(() => {
+                const display = (displayName || "User").trim();
+                const words = display.split(/\s+/).filter(Boolean);
+                let initials = "U";
+                if (words.length >= 2) {
+                  const first = words[0][0] ?? "";
+                  const last = words[words.length - 1][0] ?? "";
+                  initials = `${first}${last}`;
+                } else if (words.length === 1) {
+                  const w = words[0];
+                  initials = (w[0] ?? "") + ((w[1] ?? "") || "");
+                }
+                const disp = initials.toUpperCase();
+
+                return (
+                  <>
+                    <button
+                      aria-label={`User menu: ${display || 'User'}`}
+                      aria-haspopup="true"
+                      aria-expanded={showUserMenu}
+                      onClick={() => setShowUserMenu((s) => !s)}
+                      className="w-10 h-10 rounded-full bg-[#09214f] text-white flex items-center justify-center font-medium dark:bg-[#09214f] dark:text-white"
+                    >
+                      {disp}
+                    </button>
+                    <div className="hidden sm:block text-sm text-gray-700 dark:text-gray-200 truncate max-w-[12rem]">{display}</div>
+                  </>
+                );
+              })()}
+
               {showUserMenu && (
-                <div role="menu" aria-label="User menu" className="absolute right-0 mt-2 w-40 bg-white dark:bg-gray-800 rounded-md shadow-lg ring-1 ring-black ring-opacity-5 z-20">
+                  <div
+                    role="menu"
+                    aria-label="User menu"
+                    className="absolute right-0 top-full mt-2 w-48 bg-white dark:bg-gray-800 rounded-md shadow-lg ring-1 ring-black ring-opacity-5 z-50 overflow-hidden"
+                  >
+                  <div className="px-3 py-2 text-sm text-gray-700 dark:text-gray-100">{displayName}</div>
+                  <div className="border-t" />
                   <button
                     role="menuitem"
                     onClick={() => { onToggleDarkMode(); setShowUserMenu(false); }}

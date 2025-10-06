@@ -1,117 +1,138 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import AdminAssign from "../../components/AdminAssign";
+import PageLayout from "../../components/PageLayout";
+import HeaderBar from "../../components/HeaderBar";
+import SectionCard from "../../components/SectionCard";
 import { useRequireAuth } from "../../lib/useRequireAuth";
 import { useRouter } from "next/navigation";
-import { logout as apiLogout } from "../../lib/auth";
-// ...existing code...
+import { me as apiMe, logout as apiLogout } from "../../lib/auth";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE || 'http://localhost:8001';
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE || "http://localhost:8001";
 
 export default function AdminPage() {
   const ready = useRequireAuth();
   const router = useRouter();
+  const [currentUser, setCurrentUser] = useState<{ id: number; email: string; roles?: string[] } | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const u = await apiMe();
+        setCurrentUser(u ?? null);
+      } catch {
+        setCurrentUser(null);
+      }
+    })();
+  }, []);
+
   if (!ready) return null;
 
-  const handleLogout = async () => {
-    try {
-      await apiLogout();
-    } catch (e) {
-      console.warn("Logout request failed", e);
-    }
-    router.replace("/login");
-  };
-
   return (
-    <div className="p-6">
-      <div className="flex items-center justify-between mb-4">
-  <h2 className="text-2xl font-semibold">Admin — Bulk Alert Assignment</h2>
-        <div>
-          <button
-            onClick={handleLogout}
-            className="px-3 py-1.5 text-sm rounded border bg-white text-gray-700 hover:bg-gray-100 dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600 dark:hover:bg-gray-600"
-          >
-            Logout
-          </button>
+    <PageLayout
+      header={
+          <HeaderBar
+          currentUser={currentUser}
+          searchValue={""}
+          onSearchChange={() => {}}
+          onLogoClick={() => router.push("/admin")}
+          onAdminClick={() => router.push("/admin")}
+          onToggleDarkMode={() => document.documentElement.classList.toggle("dark")}
+          onLogout={async () => {
+            try { await apiLogout(); } catch { /* ignore */ }
+            window.location.href = "/login";
+          }}
+        />
+      }
+    >
+      <div className="space-y-6 py-6">
+        <div className="flex items-center justify-between">
+          <h2 className="text-2xl font-semibold">Admin — Bulk Alert Assignment</h2>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <SectionCard title="Bulk Assignment">
+            <div>
+              <AdminAssign />
+            </div>
+          </SectionCard>
+
+          <SectionCard title="Upload CSV (admin only)">
+            <UploadCsvPanel
+              apiBase={API_BASE}
+              onUploaded={async () => {
+                try {
+                  await fetch(`${API_BASE}/cases?limit=500`, { credentials: "include" });
+                } catch (err) {
+                  console.warn("Failed prefetching cases after upload", err);
+                }
+              }}
+            />
+          </SectionCard>
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-6">
-        <div>
-          <AdminAssign />
-        </div>
-        <div className="p-4 border rounded bg-white dark:bg-gray-800">
-          <h3 className="font-semibold mb-2">Upload CSV (admin only)</h3>
-          <UploadCsvPanel apiBase={API_BASE} onUploaded={async (casesData: any[]) => {
-            // If AdminAssign is mounted it will fetch new cases itself; but in
-            // case we want to provide explicit data we could integrate via a
-            // shared state. For now just call the API to ensure server-side
-            // consistency and let AdminAssign re-fetch (keeps component
-            // boundaries simple).
-            try {
-              await fetch(`${API_BASE}/cases?limit=500`, { credentials: 'include' });
-            } catch (e) {
-              console.warn('Failed prefetching cases after upload', e);
-            }
-          }} />
-        </div>
-      </div>
-    </div>
+    </PageLayout>
   );
 }
 
-function UploadCsvPanel({ apiBase, onUploaded }: { apiBase: string; onUploaded?: (cases: any[]) => Promise<void> }) {
+function UploadCsvPanel({ apiBase, onUploaded }: { apiBase: string; onUploaded?: (cases: unknown[]) => Promise<void> }) {
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
   const doUpload = async (f: File) => {
     try {
       const form = new FormData();
-      form.append('file', f);
-      const res = await fetch(`${apiBase}/admin/upload-cases`, { method: 'POST', body: form, credentials: 'include' });
-      const j = await res.json();
+      form.append("file", f);
+      const res = await fetch(`${apiBase}/admin/upload-cases`, { method: "POST", body: form, credentials: "include" });
+      type ApiUploadResponse = { message?: string; rows?: number; detail?: string } | null;
+      const j = (await res.json().catch(() => null)) as ApiUploadResponse;
       if (res.ok) {
-        // Prefer a server-provided human message when available (e.g.
-        // "No new alerts were uploaded...") — otherwise fall back to
-        // showing the number of rows.
-        if (j && j.message) {
-          setMessage(j.message);
-        } else {
-          setMessage(`Uploaded ${j.rows} rows`);
-        }
-        // After a successful upload, fetch refreshed cases and call callback if present
+        if (j && j.message) setMessage(j.message);
+        else setMessage(j && j.rows ? `Uploaded ${j.rows} rows` : "Upload successful");
+
         try {
-          const casesRes = await fetch(`${apiBase}/cases?limit=500`, { credentials: 'include' });
+          const casesRes = await fetch(`${apiBase}/cases?limit=500`, { credentials: "include" });
           const casesData = await casesRes.json().catch(() => []);
-          try { window.dispatchEvent(new CustomEvent('alerts:refreshed', { detail: casesData })); } catch (e) { /* ignore */ }
-          if (onUploaded) await onUploaded(casesData);
-        } catch (e) {
-          // ignore fetch errors here; AdminAssign will re-fetch when mounted
+          try { window.dispatchEvent(new CustomEvent("alerts:refreshed", { detail: casesData })); } catch { /* ignore */ }
+          if (onUploaded) await onUploaded(casesData as unknown[]);
+        } catch {
+          // ignore
         }
       } else {
-        // Map common auth error to a friendlier message so users know to
-        // re-authenticate instead of seeing a raw token error.
-        if (res.status === 401) {
-          setMessage('Not authenticated. Please log in and try again.');
-        } else if (j && typeof j.detail === 'string' && j.detail.toLowerCase().includes('missing access token')) {
-          setMessage('Not authenticated. Please log in and try again.');
-        } else {
-          // Show readable error detail returned by the API where possible.
-          setMessage((j && (j.detail || j.message)) || JSON.stringify(j) || 'Upload failed');
-        }
+        if (res.status === 401) setMessage("Not authenticated. Please log in and try again.");
+        else if (j && typeof j.detail === "string" && j.detail.toLowerCase().includes("missing access token")) setMessage("Not authenticated. Please log in and try again.");
+        else setMessage((j && (j.detail || j.message)) || JSON.stringify(j) || "Upload failed");
       }
-    } catch (e) {
-      setMessage('Upload failed');
+    } catch {
+      setMessage("Upload failed");
     } finally {
-      if (fileRef.current) fileRef.current.value = '';
+      if (fileRef.current) fileRef.current.value = "";
     }
   };
 
   return (
-    <div>
-      <input ref={fileRef} type="file" accept=".csv" onChange={e => { const f = e.target.files?.[0]; if (f) doUpload(f); }} />
-      {message && <div className="mt-2 text-sm">{message}</div>}
-      <div className="mt-3 text-xs text-gray-500">Note: This operation replaces/imports cases from the CSV.</div>
+    <div className="space-y-3">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+        <input
+          ref={fileRef}
+          id="upload-csv-input"
+          type="file"
+          accept=".csv"
+          onChange={(e) => { const f = e.target.files?.[0]; if (f) doUpload(f); }}
+          className="hidden"
+        />
+
+        <label htmlFor="upload-csv-input" className="inline-flex items-center px-3 py-1.5 text-sm rounded border bg-white text-gray-700 hover:bg-gray-100 dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600 dark:hover:bg-gray-600 cursor-pointer">
+          Choose CSV…
+        </label>
+
+        <div className="text-sm text-gray-500">Or drop file to import (CSV)</div>
+      </div>
+
+      {message && <div className="mt-1 text-sm text-gray-700 dark:text-gray-200">{message}</div>}
+
+      <div className="text-xs text-gray-500">Note: This operation replaces/imports cases from the CSV.</div>
     </div>
   );
 }
