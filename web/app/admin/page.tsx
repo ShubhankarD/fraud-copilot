@@ -31,7 +31,7 @@ export default function AdminPage() {
 
   return (
     <PageLayout
-      header={
+      header={  
           <HeaderBar
           currentUser={currentUser}
           searchValue={""}
